@@ -25,7 +25,7 @@ Para ver o **Ao vivo**, abra duas abas:
 |---|---|
 | `npm test` | Testes do núcleo (cifra, tons, calendário, busca, setlist) e das regras do banco (RLS) |
 | `npm run lint` / `npm run typecheck` | ESLint e TypeScript |
-| `npm run build` | Build de produção em `dist/` (com `404.html` para rotas no GitHub Pages) |
+| `npm run build` | Build de produção em `dist/` |
 | `npm run dados` | Regenera `public/data/hinarios/*.json` a partir do app antigo (`../mmibnmapp`) |
 
 ## Arquitetura
@@ -61,6 +61,8 @@ supabase/       Migrações SQL (tabelas + RLS + RPC) e testes de permissão
 
 ## Publicação
 
-O workflow `.github/workflows/ci.yml` roda lint, tipos, testes e build a cada push e PR, e publica no GitHub Pages a cada push na `main`. No repositório, ative **Settings → Pages → Source: GitHub Actions**.
+O app é publicado na **Vercel**. Importe o repositório em vercel.com → Add New → Project; o `vercel.json` já define o build (`npm run build` → `dist`). Também já faz as rotas do app (como `/setlist`) abrirem ao recarregar e define o cache do Service Worker e dos assets. Cada push na `main` publica em produção e cada PR ganha uma prévia.
 
-Variáveis opcionais em **Settings → Variables**: `VITE_FONTE_DADOS`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_CHAVE_PUBLICA`, `VITE_PARTITURAS_CC`.
+Sem variáveis, o app sobe em modo demonstração. Para ligar o Supabase, defina em **Project Settings → Environment Variables**: `VITE_FONTE_DADOS=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_CHAVE_PUBLICA` e, se quiser, `VITE_PARTITURAS_CC`.
+
+O workflow `.github/workflows/ci.yml` roda lint, tipos, testes e build a cada push e PR.
