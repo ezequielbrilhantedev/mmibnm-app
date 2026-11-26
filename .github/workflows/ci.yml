@@ -1,0 +1,49 @@
+name: CI e publicação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      # Núcleo de domínio + regras do banco (RLS) num Postgres em memória (PGlite)
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_BASE: /mmibnm-app/
+          VITE_FONTE_DADOS: ${{ vars.VITE_FONTE_DADOS || 'demo' }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_CHAVE_PUBLICA: ${{ vars.VITE_SUPABASE_CHAVE_PUBLICA }}
+          VITE_PARTITURAS_CC: ${{ vars.VITE_PARTITURAS_CC }}
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push'
+        with:
+          path: dist
+
+  publicar:
+    if: github.event_name == 'push'
+    needs: verificar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

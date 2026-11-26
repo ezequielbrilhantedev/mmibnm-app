@@ -1,0 +1,195 @@
+@import 'tailwindcss';
+
+/* Tema escuro controlado pelo atributo data-theme no <html> (claro / escuro / automático). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Tokens do design system (Rodada 1 · 1a) */
+:root {
+  --bg: #faf8f4;
+  --surface: #ffffff;
+  --surface-2: #f2efe8;
+  --text: #1b1f1c;
+  --text-2: #5b625d;
+  --apoio: #8c8a84;
+  --border: #e5e0d6;
+  --primary: #0f4d3a;
+  --primary-hover: #146446;
+  --on-primary: #ffffff;
+  --primary-soft: #eaf4ef;
+  --chord: #146446;
+  --accent: #e8b923;
+  --accent-text: #7a5c00;
+  --accent-soft: #fbf1cf;
+  --sucesso: #1f7a4d;
+  --alerta: #a25e00;
+  --erro: #b42318;
+  --info: #1d5fa8;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --bg: #0a0f0c;
+  --surface: #111815;
+  --surface-2: #19231e;
+  --text: #e7ede9;
+  --text-2: #a0aea6;
+  --apoio: #7d8a83;
+  --border: #26332d;
+  --primary: #5cc79a;
+  --primary-hover: #86d9b3;
+  --on-primary: #07261d;
+  --primary-soft: #14281f;
+  --chord: #86d9b3;
+  --accent-text: #f0cf63;
+  --accent-soft: #2e2710;
+  --sucesso: #5cc79a;
+  --alerta: #f0a94a;
+  --erro: #f2867c;
+  --info: #7fb3f0;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-texto: var(--text);
+  --color-texto-2: var(--text-2);
+  --color-apoio: var(--apoio);
+  --color-borda: var(--border);
+  --color-primaria: var(--primary);
+  --color-primaria-hover: var(--primary-hover);
+  --color-sobre-primaria: var(--on-primary);
+  --color-primaria-suave: var(--primary-soft);
+  --color-acorde: var(--chord);
+  --color-dourado: var(--accent);
+  --color-dourado-texto: var(--accent-text);
+  --color-dourado-suave: var(--accent-soft);
+  --color-sucesso: var(--sucesso);
+  --color-alerta: var(--alerta);
+  --color-erro: var(--erro);
+  --color-info: var(--info);
+
+  --color-verde-50: #eaf4ef;
+  --color-verde-100: #cfe6da;
+  --color-verde-200: #a3d0b9;
+  --color-verde-300: #6fb594;
+  --color-verde-400: #3f9670;
+  --color-verde-500: #1f7a56;
+  --color-verde-600: #146446;
+  --color-verde-700: #0f4d3a;
+  --color-verde-800: #0b3a2c;
+  --color-verde-900: #07261d;
+
+  /* Escala tipográfica (Plus Jakarta Sans) */
+  --text-display: 32px;
+  --text-display--line-height: 40px;
+  --text-display--font-weight: 800;
+  --text-titulo: 22px;
+  --text-titulo--line-height: 30px;
+  --text-titulo--font-weight: 800;
+  --text-subtitulo: 17px;
+  --text-subtitulo--line-height: 24px;
+  --text-subtitulo--font-weight: 700;
+  --text-corpo: 16px;
+  --text-corpo--line-height: 24px;
+  --text-legenda: 13px;
+  --text-legenda--line-height: 18px;
+  --text-legenda--font-weight: 500;
+  --text-sobretitulo: 12px;
+  --text-sobretitulo--line-height: 16px;
+  --text-sobretitulo--font-weight: 700;
+  --text-sobretitulo--letter-spacing: 0.08em;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Cifra: cada palavra é um bloco; a linha quebra entre palavras ---------- */
+.cifra-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 0.3em;
+  row-gap: 0.1em;
+}
+
+.cifra-palavra {
+  display: inline-flex;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+
+.cifra-seg {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cifra-acorde {
+  color: var(--chord);
+  font-weight: 800;
+  font-size: 0.82em;
+  line-height: 1.3;
+  padding-right: 0.45em;
+  min-height: 1.3em;
+  white-space: nowrap;
+}
+
+.cifra-texto {
+  display: flex;
+  line-height: 1.45;
+}
+
+/* Quando o acorde é mais largo que a sílaba, o espaço extra mostra um hífen ("to-das"),
+   nunca um buraco no meio da palavra. Com largura zero, o hífen fica invisível. */
+.cifra-hifen {
+  /* width: 0 faz o hífen não contar na largura natural da coluna; ele só ocupa sobra. */
+  flex: 1 0 0;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  color: var(--apoio);
+  container-type: inline-size;
+}
+
+/* Sobra de 1–2 px não desenha um "risquinho": o hífen só aparece com espaço de verdade. */
+@container (max-width: 5px) {
+  .cifra-hifen > span {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.pb-seguro {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.pt-seguro {
+  padding-top: env(safe-area-inset-top);
+}
