@@ -36,11 +36,11 @@ src/core/       Núcleo de domínio em TS puro (sem React, sem Supabase)
 src/data/       Contrato FonteDeDados + implementações demo e Supabase + hooks (TanStack Query)
 src/telas/      Início, Setlist, Leitor (cifra, tom, rolar, fonte, acordes, palco), Repertório, Busca, Escala, Mais, Entrar
 src/ui/         Componentes do design system (botão, campo, folha, segmentado, chip, linha de menu, etiqueta, estados…)
-supabase/       Migrações SQL (tabelas + RLS + RPC) e testes de permissão
+supabase/       Migrações SQL (tabelas + RLS + RPC), testes de permissão e dados fictícios do projeto de testes
 ```
 
 - **Seam do núcleo:** `src/core/**/*.test.ts`. Os hinários reais (581 do Cantor Cristão e 640 da Harpa) servem de fixture: nenhum acorde se perde e todo acorde transpõe e volta igual.
-- **Seam do banco:** `supabase/tests/*.test.ts` aplicam as migrações num Postgres em memória (PGlite) com um `auth` mínimo igual ao do Supabase. Os testes conferem o que cada papel consegue ler e escrever: anônimo, não aprovado, membro, ADM secundário com e sem a seção, e ADM principal.
+- **Seam do banco:** `supabase/tests/*.test.ts` aplicam as migrações num Postgres em memória (PGlite) com `auth`, `storage` e acessos padrão imitando o Supabase. Os testes conferem o que cada um consegue ler e escrever: visitante, esperando, recusado, pausado, membro, ADM com e sem a área e ADM principal.
 - **Hinários** são dados estáticos versionados (`public/data/hinarios`). Cada um é baixado só ao abrir e fica no cache do Service Worker.
 
 ## Ligar ao Supabase
@@ -49,8 +49,9 @@ supabase/       Migrações SQL (tabelas + RLS + RPC) e testes de permissão
 2. Crie o primeiro ADM principal pelo SQL Editor:
 
    ```sql
-   insert into membros (id, nome, papel, aprovado)
-   values ('<id do usuário em auth.users>', 'Seu nome', 'principal', true);
+   insert into membros (id, nome, papel, situacao)
+   values ('<id do usuário em auth.users>', 'Seu nome', 'principal', 'aprovado');
+   insert into membros_contato (membro_id) values ('<o mesmo id>');
    ```
 
 3. Copie `.env.example` para `.env.local` e preencha `VITE_FONTE_DADOS=supabase`, a URL e a chave **publicável**.

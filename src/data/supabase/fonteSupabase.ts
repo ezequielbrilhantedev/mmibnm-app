@@ -34,12 +34,12 @@ export function criarFonteSupabase(url: string, chavePublica: string): FonteDeDa
     return (data ?? []).map((m) => ({
       id: m.id,
       nome: m.nome,
-      fotoUrl: m.foto_url,
-      nascimento: m.nascimento,
+      fotoUrl: null, // o envio de foto chega com a tela de perfil
+      nascimento: m.aniversario, // só dia e mês; o ano fica em membros_contato
       vocais: m.vocais ?? [],
       instrumentos: m.instrumentos ?? [],
       papel: m.papel,
-      aprovado: m.aprovado,
+      aprovado: m.situacao === 'aprovado',
       secoes: (m.permissoes_secao ?? []).map((p: { secao: Secao }) => p.secao),
     }));
   }
@@ -128,10 +128,10 @@ export function criarFonteSupabase(url: string, chavePublica: string): FonteDeDa
         data: c.data,
         nome: c.nome,
         atribuicoes: (c.escala_atribuicoes ?? []).map(
-          (a: { funcao: string; membro_id: string | null; nome_livre: string | null; membros?: { nome: string } }) => ({
+          (a: { funcao: string; membro_id: string | null; nome: string; membros?: { nome: string } }) => ({
             funcao: a.funcao,
             membroId: a.membro_id,
-            nome: a.membros?.nome ?? a.nome_livre ?? '',
+            nome: a.membros?.nome ?? a.nome,
           }),
         ),
       }));
