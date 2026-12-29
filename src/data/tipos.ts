@@ -90,9 +90,8 @@ export interface Setlist {
 
 export type Papel = 'membro' | 'adm' | 'principal';
 
-export type Secao =
-  | 'playlist' | 'musicas' | 'hinos' | 'importar' | 'escala' | 'avisos'
-  | 'academia' | 'ensaios' | 'membros' | 'financeiro' | 'inventario';
+/** Áreas que o ADM principal libera. 'musicas' inclui os hinos; 'escala' inclui a importação. */
+export type Secao = 'setlist' | 'musicas' | 'escala' | 'avisos' | 'membros';
 
 export interface Membro {
   id: string;

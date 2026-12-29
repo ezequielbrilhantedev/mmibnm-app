@@ -1,13 +1,13 @@
 # Plano de implementação da v1
 
-Escrito em 29/12/2026, depois da aprovação das 11 etapas de design (167 telas, em claro e escuro) no [quadro MM IBNM](https://claude.ai/artifact/Y8GBrsdcewa1vFHLtbH231). Nada deste plano foi codado ainda.
+Escrito em 29/12/2026, depois da aprovação das 11 etapas de design (167 telas, em claro e escuro) no [quadro MM IBNM](https://claude.ai/artifact/Y8GBrsdcewa1vFHLtbH231). A fase 1 está pronta e publicada; as decisões 1 e 3 da fase 0 estão fechadas.
 
 ## Resumo
 
 - São **11 fases**, uma de cada vez. Cada fase termina com algo que você abre e testa antes da próxima.
 - **Primeiro o acesso e o banco**, depois as telas. É a parte mais arriscada: o app nunca rodou ligado a um Supabase real.
 - **O ministério começa a usar em piloto na fase 8**, com poucas pessoas. A troca do app antigo só acontece na fase 11.
-- Antes da fase 2, preciso de **cinco decisões suas** (fase 0).
+- Das **cinco decisões suas** (fase 0), faltam três. Nenhuma delas trava a fase 2.
 
 | Fase | Entrega | Tamanho | Páginas do quadro |
 |---|---|---|---|
@@ -65,15 +65,37 @@ Tamanho é comparação entre as fases (M = médio, G = grande), não prazo.
 
 ## Fase 0 · Decisões e contas (com você)
 
-| # | Decisão | Minha recomendação |
+| # | Decisão | Situação |
 |---|---|---|
-| 1 | Onde fica o banco novo | Um projeto Supabase só do ministério, separado do banco antigo. Na sua organização atual (plano Pro), cada projeto novo custa **US$ 10 por mês**. Em uma organização gratuita não custa, mas o projeto pode ser pausado com pouco uso e não há cópia de segurança para baixar. |
-| 2 | Acesso ao banco antigo | Preciso dele para a migração. A conta Supabase conectada aqui não mostra esse projeto. É preciso descobrir quem é o dono e pedir acesso de leitura. |
-| 3 | Serviço de envio de e-mail | Necessário para "Esqueci a senha". O envio padrão do Supabase só entrega para a equipe do projeto. Serve qualquer serviço com SMTP, de preferência com um domínio do ministério. |
-| 4 | Letras e partituras | Confirmar com a liderança a situação dos direitos. O repositório público já contém os textos dos dois hinários; se houver dúvida, ele deve virar privado. |
-| 5 | Fora da v1 | Confirmar que o importador do Telegram e o desktop ficam para depois do piloto. |
+| 1 | Onde fica o banco novo | **Decidido em 29/12/2026:** Supabase gratuito, em uma conta nova e separada, com o banco do zero. Continua gratuito depois da troca do app antigo. Detalhes abaixo. |
+| 2 | Dados do banco antigo | **Caminho escolhido:** os dados entram no banco novo por exportação (CSV ou convite de Developer), sem reaproveitar o banco antigo. **Falta** combinar com o criador dele. |
+| 3 | Serviço de envio de e-mail | **Decidido em 29/12/2026:** Gmail do ministério, com senha de app. Detalhes abaixo. |
+| 4 | Letras e partituras | **Pendente.** Confirmar com a liderança a situação dos direitos. O repositório público já contém os textos dos dois hinários; se houver dúvida, ele deve virar privado. |
+| 5 | Fora da v1 | **Pendente.** Confirmar que o importador do Telegram e o desktop ficam para depois do piloto. |
 
-As decisões 1 e 3 travam a fase 2. A decisão 2 trava a fase 8. **A fase 1 não depende de nenhuma.**
+A decisão 2 trava a fase 8.
+
+### Dados do banco antigo: por que não reaproveitar o banco
+
+- `musicas`, `presencas` e `favoritos` existem nos dois, com formatos diferentes, e o app antigo continua no ar para financeiro e inventário.
+- A exportação precisa trazer também os usuários (`auth.users` e `auth.identities`), para ninguém se cadastrar de novo. Fotos, áudios e partituras vêm à parte.
+- São duas exportações: uma para o teste da fase 8 e outra no dia da troca (fase 11). Os arquivos ficam em pasta restrita, nunca no repositório.
+
+### Banco gratuito: o que muda no plano
+
+- **Os dois projetos foram criados em 29/12/2026, em São Paulo:** `mmibnm-app` (produção) e `mmibnm-testes` (homologação). Tudo é testado no segundo antes de ir para o primeiro.
+- **Dois projetos, que é o máximo gratuito por dono:** um de produção e um de homologação. Não sobra vaga para um terceiro.
+- **Pausa:** o projeto pode ser pausado depois de 7 dias com pouco uso. Uma consulta diária automática reduz esse risco, mas o Supabase não garante. Entra na fase 2.
+- **Cópia de segurança:** o plano gratuito não tem. Uma cópia semanal automática, criptografada e guardada em lugar privado, precisa existir **antes do piloto** (fase 8). Ela nunca passa pelo repositório nem pelos arquivos do GitHub Actions, porque o repositório é público.
+- **Espaço:** 1 GB de arquivos no total, somando os dois projetos, com 50 MB por arquivo e 10 GB de tráfego por mês. Pela minha conta, cabem uns 250 áudios de 4 minutos em qualidade comum (128 kbps). Passar do limite por muito tempo pode **bloquear o app inteiro**, então a fase 5 reduz os áudios antes do envio e mostra ao ADM quanto espaço já foi usado.
+- **Se apertar:** o projeto pode ser transferido para uma organização Pro sem refazer o banco. Na sua organização atual, isso custa US$ 10 por mês.
+
+### Gmail do ministério: o que muda no plano
+
+- A conta é do ministério, não pessoal, com verificação em duas etapas ligada. Pelo menos duas pessoas precisam conseguir recuperar o acesso.
+- **A senha de app é digitada por você** direto no painel do Supabase. Ela não vai para o código, para a conversa nem para o repositório.
+- O Supabase começa com limite de 30 e-mails por hora. Isso atende o ministério, mas o convite no dia da troca (fase 11) precisa ser feito em grupos.
+- O Google pode bloquear o envio se estranhar o uso. Proponho que o ADM principal também possa ajudar quem não recebeu o e-mail; desenho isso no início da fase 2 para você aprovar. Trocar de serviço depois exige só mudar a configuração.
 
 ## Fase 1 · Base visual e limpeza
 
@@ -99,11 +121,12 @@ As decisões 1 e 3 travam a fase 2. A decisão 2 trava a fase 8. **A fase 1 não
 - **Banco:** a situação do membro passa a ser *esperando, aprovado, recusado* ou *pausado*. Contato e nascimento vão para uma tabela à parte, porque a regra de acesso do Postgres vale por linha, não por coluna; os outros membros recebem só o dia e o mês. As quatro falhas de acesso da tabela acima são corrigidas.
 - **Telas:** 6a a 6y. A aba Mais do ADM mostra só o que já funciona.
 - **Contas:** e-mail com senha, Google, recuperação de senha e foto reduzida antes do envio.
-- **Ambientes:** banco de homologação para testes e banco de produção separados.
-- O README diz que a migração base nunca rodou em um projeto real, e a conta conectada não tem projeto do ministério. Se você confirmar isso, eu a reescrevo em vez de empilhar correções.
+- **Ambientes:** banco de homologação para testes e banco de produção separados, os dois gratuitos, com a consulta diária que reduz o risco de pausa.
+- **E-mail:** Gmail do ministério ligado ao Supabase, com os textos em português e um teste de entrega em Gmail, Outlook e iCloud.
+- A migração base nunca tinha rodado em um projeto real, então foi reescrita em vez de receber correções por cima.
 
 **Pronto quando:** cadastro, recusa, reenvio, aprovação, troca de senha e saída funcionam em um Android e em um iPhone, e os testes provam que ninguém lê o contato de outro membro.
-**Depende de:** decisões 1 e 3. **Issues:** #6 e #9.
+**Depende de:** meu acesso ao projeto novo no Supabase e o Gmail do ministério. **Issues:** #6 e #9.
 
 ## Fase 3 · Membros e permissões
 
@@ -137,6 +160,7 @@ As decisões 1 e 3 travam a fase 2. A decisão 2 trava a fase 8. **A fase 1 não
 
 - **Núcleo, com testes primeiro:** ler cifra com acordes em cima da letra, separar estrofe e coro, sugerir o tom, separar sílabas e listar os acordes do tom.
 - **Banco:** versões da cifra, correções de hinos guardadas à parte do original, coleções, áudios por voz e aviso quando outra pessoa salvou antes.
+- **Espaço:** áudios reduzidos antes do envio e um medidor do espaço usado, por causa do limite de 1 GB do banco gratuito.
 - Título repetido é bloqueado. Música em setlist atual ou futuro não pode ser excluída.
 
 **Maior risco:** a qualidade da leitura da cifra colada. Vou testar com cifras reais do ministério, fora do repositório, antes de fazer a tela.
@@ -171,9 +195,9 @@ As decisões 1 e 3 travam a fase 2. A decisão 2 trava a fase 8. **A fase 1 não
 
 **Entrega:** um grupo pequeno usa o app em um culto de verdade.
 
-- Script que pode ser repetido sem duplicar: membros, músicas, coleções, edições de hinos, favoritos, escala, setlists e papéis. O HCC entra aqui, se os dados estiverem bons.
+- Leitura da exportação do banco antigo por um script que pode ser repetido sem duplicar: membros, músicas, coleções, edições de hinos, favoritos, escala, setlists e papéis. O HCC entra aqui, se os dados estiverem bons.
 - Relatório com a contagem antes e depois. Meta: manter os mesmos logins, sem novo cadastro. Isso precisa ser provado no teste.
-- Cópia de segurança automática e um teste real de restauração.
+- Cópia de segurança semanal, montada por nós porque o plano gratuito não tem, e um teste real de restauração antes de entrar a primeira pessoa.
 - Piloto com 4 a 6 pessoas, de preferência com pelo menos um iPhone.
 
 **Pronto quando:** o grupo passa um culto sem recorrer ao app antigo.
@@ -221,7 +245,9 @@ Nenhuma trava o começo. Eu desenho e trago para aprovação no início da fase 
 
 | Tela | Fase |
 |---|---|
-| Cadastros recusados | 2 |
+| Cadastros recusados | 2 · aprovada (12a a 12g) |
+| Ajuda do ADM para quem não recebeu o e-mail de senha | 2 · aprovada (12h a 12o) |
+| Medidor de espaço dos áudios | 5 |
 | Setlist especial visto pelo membro | 4 |
 | "Tirar acorde" no painel do editor | 5 |
 | Títulos parecidos, músicas sem tom e coleções | 5 |
@@ -238,12 +264,19 @@ Financeiro e PIX, inventário, Academia, ensaios, histórico, ferramentas, proje
 
 | Risco | Como reduzo |
 |---|---|
-| Não conseguir acesso ao banco antigo | Pedir já na fase 0, porque ele só é usado na fase 8 |
+| Não conseguir os dados do banco antigo, ou eles virem incompletos | Pedir uma primeira exportação já na fase 0, porque ela só é usada na fase 8 |
 | O código do Supabase nunca rodou de verdade | Ligar ao banco real na fase 2, antes das outras telas |
 | Cifras e planilhas reais fugirem do padrão | Testar com exemplos reais antes de fazer a tela |
 | Avisos no iPhone dependerem da instalação | Testar no piloto e ensinar a instalar no primeiro acesso |
+| Banco gratuito pausar, encher ou perder dados | Consulta diária, cópia semanal testada, limite por arquivo e transferência para o plano pago se apertar |
+| Gmail bloquear o envio | Ajuda manual pelo ADM principal e troca de serviço só na configuração |
 | Trocar cedo demais | Piloto pequeno, app antigo em leitura e caminho de volta escrito |
 
 ## Próximo passo
 
-A **fase 1** pode começar sem nenhuma decisão pendente. Enquanto isso, você resolve as decisões 1, 2 e 3.
+**Fase 2 em andamento.** O banco está pronto e aplicado só no projeto de testes, com dados fictícios (`supabase/dados-ficticios.sql`). As quatro falhas de acesso da fase 2 foram corrigidas. Faltam as telas de entrar, cadastro, aprovação e perfil, e depois a mesma migração na produção.
+
+Ainda dependem de você, sem travar o começo:
+
+1. Verificação em duas etapas ligada no Gmail do ministério, para criar a senha de app.
+2. A primeira exportação do banco antigo (decisão 2).

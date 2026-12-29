@@ -1,6 +1,6 @@
 // Modo demonstração: tudo no aparelho. Presença e favoritos ficam no localStorage.
 import { carregarHinario, type FonteDeDados } from '../fonte';
-import type { Membro, Presenca, Ref, StatusPresenca } from '../tipos';
+import { temSecao, type Membro, type Presenca, type Ref, type StatusPresenca } from '../tipos';
 import { MUSICAS_DEMO, cultosDemo, hojeDemo, membrosDemo, setlistsDemo } from './dados';
 
 const CHAVE = {
@@ -93,7 +93,7 @@ export function criarFonteDemo(): FonteDeDados {
     membros: () => atraso(membros()),
     setlists: () => {
       const m = exigirAprovado();
-      const podeVerRascunho = m.papel === 'principal' || m.secoes.includes('playlist');
+      const podeVerRascunho = temSecao(m, 'setlist');
       return atraso(setlistsDemo(hojeDemo()).filter((s) => s.publicado || podeVerRascunho));
     },
     musicas: () => atraso(MUSICAS_DEMO),
