@@ -1,4 +1,5 @@
 // Busca sem acento e sem caixa: "fernandin" acha "Fernandinho", "o" acha "Ó".
+// O termo casa com o COMEÇO de uma palavra: "graça" acha "Graça Inefável", não "Consagração".
 
 export function normalizar(texto: string): string {
   return texto
@@ -9,12 +10,12 @@ export function normalizar(texto: string): string {
     .trim();
 }
 
-/** Todos os termos da busca aparecem em algum dos campos. */
+/** Cada termo da busca começa alguma palavra dos campos. */
 export function corresponde(busca: string, ...campos: (string | null | undefined)[]): boolean {
   const termos = normalizar(busca).split(' ').filter(Boolean);
   if (!termos.length) return true;
-  const alvo = normalizar(campos.filter(Boolean).join(' '));
-  return termos.every((t) => alvo.includes(t));
+  const alvo = ' ' + normalizar(campos.filter(Boolean).join(' '));
+  return termos.every((t) => alvo.includes(' ' + t));
 }
 
 /** Letra do índice A–Z (acentuadas entram na letra base; números em "#"). */
@@ -24,7 +25,7 @@ export function letraInicial(titulo: string): string {
 }
 
 /**
- * Onde o primeiro termo da busca aparece no texto ORIGINAL (com acentos), ignorando acento e caixa.
+ * Onde o primeiro termo da busca começa uma palavra do texto ORIGINAL (com acentos), ignorando acento e caixa.
  * Retorna [início, fim) ou null.
  */
 export function posicaoNoTexto(texto: string, busca: string): [number, number] | null {
@@ -38,7 +39,8 @@ export function posicaoNoTexto(texto: string, busca: string): [number, number] |
     simples += c;
     for (let k = 0; k < c.length; k++) mapa.push(i);
   }
-  const pos = simples.indexOf(termo);
+  let pos = simples.indexOf(termo);
+  while (pos > 0 && /[a-z0-9]/.test(simples[pos - 1]!)) pos = simples.indexOf(termo, pos + 1);
   if (pos < 0) return null;
   return [mapa[pos]!, mapa[pos + termo.length - 1]! + 1];
 }
