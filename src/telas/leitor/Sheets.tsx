@@ -1,22 +1,10 @@
-import {
-  BarChart3,
-  FileMusic,
-  Guitar,
-  Headphones,
-  ListPlus,
-  Minus,
-  Pencil,
-  Plus,
-  Radio,
-  Share2,
-  Star,
-  CirclePlay,
-  MonitorPlay,
-} from 'lucide-react';
+import { CirclePlay, FileMusic, Guitar, MessageCircle, Minus, MonitorPlay, Plus, Star } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TONS, distanciaEntreTons, normalizarSemitons, transporTom } from '../../core/cifra/acorde';
 import { FONTE_MAX, FONTE_MIN, type Tema } from '../../app/preferencias';
-import { Botao } from '../../ui/Botao';
+import { Botao, BotaoIcone } from '../../ui/Botao';
+import { Interruptor } from '../../ui/Interruptor';
+import { LinhaMenu } from '../../ui/LinhaMenu';
 import { Segmentado } from '../../ui/Segmentado';
 import { Sheet } from '../../ui/Sheet';
 import { DiagramaPianoSvg, DiagramaViolaoSvg } from './Diagramas';
@@ -50,30 +38,20 @@ export function TomSheet({
       descricao={tomCulto ? `A mudança vale só para você. O tom do culto é ${tomCulto}.` : `A mudança vale só para você. O tom original é ${tomOriginal}.`}
     >
       <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          aria-label="Meio tom abaixo"
-          className="flex size-14 items-center justify-center rounded-2xl border border-borda text-primaria"
-          onClick={() => aoMudar(normalizarSemitons(semitons - 1))}
-        >
+        <BotaoIcone rotulo="Meio tom abaixo" tonal className="size-14" onClick={() => aoMudar(normalizarSemitons(semitons - 1))}>
           <Minus aria-hidden />
-        </button>
+        </BotaoIcone>
         <div className="text-center">
-          <p className="text-display text-primaria" aria-live="polite">
+          <p className="text-display text-acorde" aria-live="polite">
             {atual}
           </p>
           <p className="text-legenda text-texto-2">
             {semitons === semitonsRef ? `Tom do ${rotuloRef}` : `Seu tom · ${rotuloRef} ${referencia}`}
           </p>
         </div>
-        <button
-          type="button"
-          aria-label="Meio tom acima"
-          className="flex size-14 items-center justify-center rounded-2xl border border-borda text-primaria"
-          onClick={() => aoMudar(normalizarSemitons(semitons + 1))}
-        >
+        <BotaoIcone rotulo="Meio tom acima" tonal className="size-14" onClick={() => aoMudar(normalizarSemitons(semitons + 1))}>
           <Plus aria-hidden />
-        </button>
+        </BotaoIcone>
       </div>
       <div className="mt-5 grid grid-cols-4 gap-2" role="radiogroup" aria-label="Escolher tom">
         {TONS.map((t) => {
@@ -88,12 +66,12 @@ export function TomSheet({
               role="radio"
               aria-checked={escolhido}
               onClick={() => aoMudar(n)}
-              className={`flex min-h-14 flex-col items-center justify-center rounded-xl border text-[17px] font-extrabold ${
-                escolhido ? 'border-primaria bg-primaria text-sobre-primaria' : 'border-borda text-texto'
+              className={`flex min-h-14 flex-col items-center justify-center rounded-xl border-2 text-[17px] leading-5 font-bold ${
+                escolhido ? 'border-acorde bg-acorde text-bg' : ehRef ? 'border-borda-forte bg-surface-2 text-texto' : 'border-transparent bg-surface-2 text-texto'
               }`}
             >
               {nome}
-              {ehRef && <span className={`text-[10px] font-bold uppercase ${escolhido ? '' : 'text-dourado-texto'}`}>{rotuloRef}</span>}
+              {ehRef && <span className={`text-[12px] leading-3.5 font-semibold ${escolhido ? '' : 'text-texto-2'}`}>{rotuloRef}</span>}
             </button>
           );
         })}
@@ -109,10 +87,10 @@ export function TomSheet({
 export function FonteSheet({ aberto, aoFechar, tamanho, aoMudar }: { aberto: boolean; aoFechar: () => void; tamanho: number; aoMudar: (n: number) => void }) {
   return (
     <Sheet aberto={aberto} aoFechar={aoFechar} titulo="Tamanho da letra" descricao="Vale para todas as músicas neste aparelho.">
-      <div className="flex items-center gap-3">
-        <button type="button" aria-label="Diminuir" className="flex size-12 items-center justify-center rounded-xl border border-borda text-[15px] font-bold" onClick={() => aoMudar(Math.max(FONTE_MIN, tamanho - 2))}>
-          A−
-        </button>
+      <div className="flex items-center gap-4">
+        <BotaoIcone rotulo="Diminuir" tonal onClick={() => aoMudar(Math.max(FONTE_MIN, tamanho - 2))}>
+          <Minus size={20} aria-hidden />
+        </BotaoIcone>
         <input
           type="range"
           min={FONTE_MIN}
@@ -120,12 +98,12 @@ export function FonteSheet({ aberto, aoFechar, tamanho, aoMudar }: { aberto: boo
           step={1}
           value={tamanho}
           onChange={(e) => aoMudar(Number(e.target.value))}
-          className="flex-1 accent-[var(--primary)]"
+          className="h-12 min-w-0 flex-1 accent-primaria"
           aria-label="Tamanho da letra"
         />
-        <button type="button" aria-label="Aumentar" className="flex size-12 items-center justify-center rounded-xl border border-borda text-[20px] font-bold" onClick={() => aoMudar(Math.min(FONTE_MAX, tamanho + 2))}>
-          A+
-        </button>
+        <BotaoIcone rotulo="Aumentar" tonal onClick={() => aoMudar(Math.min(FONTE_MAX, tamanho + 2))}>
+          <Plus size={20} aria-hidden />
+        </BotaoIcone>
       </div>
       <p className="mt-4 rounded-xl bg-surface-2 p-4" style={{ fontSize: tamanho }}>
         Brilha no meio do teu viver
@@ -148,7 +126,6 @@ export function AcordesSheet({ aberto, aoFechar, acordes, foco }: { aberto: bool
     <Sheet aberto={aberto} aoFechar={aoFechar} titulo="Acordes desta música">
       <Segmentado
         rotulo="Instrumento"
-        compacto
         valor={instrumento}
         aoMudar={setInstrumento}
         opcoes={[
@@ -163,7 +140,7 @@ export function AcordesSheet({ aberto, aoFechar, acordes, foco }: { aberto: bool
             data-nome={a}
             className={`flex shrink-0 snap-center flex-col items-center gap-1 rounded-2xl border p-3 text-texto ${a === foco ? 'border-primaria' : 'border-borda'}`}
           >
-            <figcaption className="text-[16px] font-extrabold text-acorde">{a}</figcaption>
+            <figcaption className="text-subtitulo font-extrabold text-acorde">{a}</figcaption>
             {instrumento === 'violao' ? <DiagramaViolaoSvg acorde={a} /> : <DiagramaPianoSvg acorde={a} />}
           </figure>
         ))}
@@ -175,99 +152,37 @@ export function AcordesSheet({ aberto, aoFechar, acordes, foco }: { aberto: bool
   );
 }
 
-// ------------------------------------------------------------------ Mais (1k)
-interface Acao {
-  rotulo: string;
-  Icone: typeof Star;
-  fazer?: () => void;
-  ativo?: boolean;
-  emBreve?: boolean;
-}
-
-function Recurso({ a }: { a: Acao }) {
-  const desativado = !a.fazer;
-  return (
-    <button
-      type="button"
-      disabled={desativado}
-      onClick={a.fazer}
-      className="flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl bg-surface-2 text-[13px] font-bold text-texto disabled:opacity-40"
-    >
-      <a.Icone size={22} aria-hidden className="text-primaria" />
-      {a.rotulo}
-    </button>
-  );
-}
-
-function LinhaAcao({ a }: { a: Acao }) {
-  return (
-    <button
-      type="button"
-      disabled={!a.fazer}
-      onClick={a.fazer}
-      className="flex min-h-13 w-full items-center gap-3 rounded-xl px-2 text-left text-[16px] font-semibold disabled:opacity-45"
-    >
-      <a.Icone size={22} aria-hidden className={a.ativo ? 'fill-dourado text-dourado' : 'text-texto-2'} />
-      <span className="flex-1">{a.rotulo}</span>
-      {a.emBreve && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-texto-2">em breve</span>}
-    </button>
-  );
-}
-
+// ------------------------------------------------------------------ Mais
+/** Mostra só o que esta música tem e o que já funciona. */
 export function MaisSheet({
   aberto,
   aoFechar,
-  ehAdm,
   favorito,
   aoFavoritar,
   aoCompartilhar,
   aoAcordes,
   partituraUrl,
   youtube,
-  aoIniciarAoVivo,
-  aoVivoDisponivel,
 }: {
   aberto: boolean;
   aoFechar: () => void;
-  ehAdm: boolean;
   favorito: boolean;
   aoFavoritar: () => void;
   aoCompartilhar: () => void;
   aoAcordes: () => void;
   partituraUrl: string | null;
   youtube: string | null;
-  aoIniciarAoVivo: (() => void) | null;
-  aoVivoDisponivel: boolean;
 }) {
-  const abrir = (url: string) => () => window.open(url, '_blank', 'noopener');
-  const recursos: Acao[] = [
-    { rotulo: 'Partitura', Icone: FileMusic, fazer: partituraUrl ? abrir(partituraUrl) : undefined },
-    { rotulo: 'Acordes', Icone: Guitar, fazer: aoAcordes },
-    { rotulo: 'Áudios', Icone: Headphones },
-    { rotulo: 'YouTube', Icone: CirclePlay, fazer: youtube ? abrir(youtube) : undefined },
-  ];
+  const abrir = (url: string) => window.open(url, '_blank', 'noopener');
   return (
     <Sheet aberto={aberto} aoFechar={aoFechar} titulo="Mais">
-      <div className="grid grid-cols-4 gap-2">
-        {recursos.map((a) => (
-          <Recurso key={a.rotulo} a={a} />
-        ))}
-      </div>
-      <div className="mt-3 flex flex-col">
-        <LinhaAcao a={{ rotulo: 'Compartilhar no WhatsApp', Icone: Share2, fazer: aoCompartilhar }} />
-        <LinhaAcao a={{ rotulo: favorito ? 'Remover dos favoritos' : 'Favoritar', Icone: Star, fazer: aoFavoritar, ativo: favorito }} />
-        <LinhaAcao a={{ rotulo: 'Estatísticas', Icone: BarChart3, emBreve: true }} />
-      </div>
-      {ehAdm && (
-        <>
-          <p className="mt-4 mb-1 text-sobretitulo uppercase text-texto-2">Gestão · só ADM</p>
-          <div className="flex flex-col">
-            <LinhaAcao a={{ rotulo: 'Adicionar ao setlist', Icone: ListPlus, emBreve: true }} />
-            <LinhaAcao a={{ rotulo: 'Editar cifra', Icone: Pencil, emBreve: true }} />
-            {aoVivoDisponivel && <LinhaAcao a={{ rotulo: 'Iniciar Ao vivo', Icone: Radio, fazer: aoIniciarAoVivo ?? undefined }} />}
-          </div>
-        </>
-      )}
+      <ul>
+        <LinhaMenu Icone={Guitar} rotulo="Acordes desta música" onClick={aoAcordes} />
+        {partituraUrl && <LinhaMenu Icone={FileMusic} rotulo="Partitura" onClick={() => abrir(partituraUrl)} />}
+        {youtube && <LinhaMenu Icone={CirclePlay} rotulo="YouTube" onClick={() => abrir(youtube)} />}
+        <LinhaMenu Icone={Star} rotulo={favorito ? 'Tirar dos favoritos' : 'Favoritar'} onClick={aoFavoritar} />
+        <LinhaMenu Icone={MessageCircle} rotulo="Enviar pelo WhatsApp" descricao="Manda a cifra ou a letra que você está vendo" onClick={aoCompartilhar} />
+      </ul>
     </Sheet>
   );
 }
@@ -299,8 +214,7 @@ export function ExibicaoSheet({
       <Linha rotulo="Tema">
         <Segmentado
           rotulo="Tema"
-          compacto
-          valor={tema}
+            valor={tema}
           aoMudar={aoMudarTema}
           opcoes={[
             { valor: 'claro', rotulo: 'Claro' },
@@ -309,10 +223,12 @@ export function ExibicaoSheet({
           ]}
         />
       </Linha>
-      <label className="mt-4 flex min-h-12 items-center justify-between gap-3">
-        <span className="text-[16px] font-semibold">Tela sempre ligada</span>
-        <input type="checkbox" role="switch" checked={telaLigada} onChange={(e) => aoMudarTelaLigada(e.target.checked)} className="size-6 accent-[var(--primary)]" />
-      </label>
+      <ul className="mt-2">
+        <LinhaMenu
+          rotulo="Tela sempre ligada"
+          lado={<Interruptor ligado={telaLigada} aoMudar={aoMudarTelaLigada} rotulo="Tela sempre ligada" />}
+        />
+      </ul>
     </Sheet>
   );
 }

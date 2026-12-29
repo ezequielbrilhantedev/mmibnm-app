@@ -20,6 +20,23 @@ describe('busca', () => {
     expect(corresponde('alegria paz', 'Na Alegria Ou na Dor')).toBe(false);
   });
 
+  it('o termo casa com o começo da palavra, nunca com o meio', () => {
+    expect(corresponde('graça', 'Graça Inefável')).toBe(true);
+    expect(corresponde('graça', 'Consagração')).toBe(false);
+    expect(corresponde('rei', 'Este Reino', 'Diante do Trono')).toBe(true);
+    expect(corresponde('eino', 'Este Reino')).toBe(false);
+    // O artista vem depois do título: a emenda entre os campos não cria palavra nova.
+    expect(corresponde('inodi', 'Este Reino', 'Diante do Trono')).toBe(false);
+  });
+
+  it('destaca o começo da palavra, mesmo que o trecho apareça antes no meio de outra', () => {
+    const texto = 'Em consagração, canto a graça de Deus';
+    const p = posicaoNoTexto(texto, 'graça')!;
+    expect(texto.slice(p[0], p[1])).toBe('graça');
+    expect(p[0]).toBe(texto.indexOf(' graça') + 1);
+    expect(posicaoNoTexto('Consagração', 'graça')).toBeNull();
+  });
+
   it('A–Z inclui iniciais acentuadas e põe números em #', () => {
     expect(letraInicial('Ó Pai')).toBe('O');
     expect(letraInicial('Ébano')).toBe('E');

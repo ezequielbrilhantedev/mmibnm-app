@@ -3,12 +3,16 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 type Variante = 'primario' | 'secundario' | 'terciario' | 'perigo';
 
 const ESTILOS: Record<Variante, string> = {
-  primario: 'bg-primaria text-sobre-primaria hover:bg-primaria-hover disabled:bg-borda disabled:text-apoio',
-  secundario:
-    'border border-borda bg-surface text-primaria hover:bg-primaria-suave disabled:text-apoio disabled:hover:bg-surface',
-  terciario: 'text-primaria hover:bg-primaria-suave disabled:text-apoio',
-  perigo: 'bg-erro text-white hover:opacity-90',
+  primario: 'border-transparent bg-primaria text-sobre-primaria hover:bg-primaria-hover',
+  secundario: 'border-borda-forte bg-surface text-primaria hover:bg-primaria-suave',
+  terciario: 'border-transparent text-primaria hover:bg-primaria-suave',
+  perigo: 'border-transparent bg-erro text-sobre-erro hover:opacity-90',
 };
+
+/** Aparência de botão para quem não é `<button>`, como um link externo. */
+export function classeBotao(variante: Variante = 'primario', className = '') {
+  return `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 text-corpo font-bold whitespace-nowrap transition-colors ${ESTILOS[variante]} ${className}`;
+}
 
 export function Botao({
   variante = 'primario',
@@ -21,7 +25,10 @@ export function Botao({
   return (
     <button
       type="button"
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-bold transition-colors disabled:cursor-not-allowed ${ESTILOS[variante]} ${largo ? 'w-full' : ''} ${className}`}
+      className={classeBotao(
+        variante,
+        `disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-2 disabled:text-apoio ${largo ? 'w-full' : ''} ${className}`,
+      )}
       {...resto}
     >
       {icone}
@@ -30,19 +37,22 @@ export function Botao({
   );
 }
 
-/** Botão só de ícone, alvo de 48 px, sempre com rótulo acessível. */
+/** Botão só de ícone, alvo de 48 px, sempre com rótulo acessível. `tonal` tem fundo próprio. */
 export function BotaoIcone({
   rotulo,
+  tonal,
   children,
   className = '',
   ...resto
-}: ButtonHTMLAttributes<HTMLButtonElement> & { rotulo: string }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { rotulo: string; tonal?: boolean }) {
   return (
     <button
       type="button"
       aria-label={rotulo}
       title={rotulo}
-      className={`relative inline-flex size-12 shrink-0 items-center justify-center rounded-full text-texto transition-colors hover:bg-surface-2 ${className}`}
+      className={`relative inline-flex size-12 shrink-0 items-center justify-center rounded-full transition-colors disabled:text-borda-forte ${
+        tonal ? 'bg-surface-2 text-primaria hover:bg-primaria-suave' : 'text-texto hover:bg-surface-2'
+      } ${className}`}
       {...resto}
     >
       {children}

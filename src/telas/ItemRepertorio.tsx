@@ -20,14 +20,14 @@ export function ItemRepertorio({
   return (
     <Link to={para} className="flex min-h-16 items-center gap-3 py-2.5">
       <span
-        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-[15px] font-extrabold text-primaria"
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-corpo font-extrabold text-primaria"
         aria-hidden
       >
         {peca.numero ?? <Music size={20} />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[16px] font-bold">{peca.titulo}</span>
-        <span className="flex items-center gap-1.5 text-[14px] text-texto-2">
+        <span className="block truncate text-subtitulo">{peca.titulo}</span>
+        <span className="flex items-center gap-1.5 text-legenda text-texto-2">
           <span className="truncate">{extra ?? peca.origem}</span>
           <Recursos peca={peca} />
         </span>
@@ -47,7 +47,7 @@ function Recursos({ peca }: { peca: Peca }) {
   return (
     <span className="flex shrink-0 items-center gap-1 text-apoio" aria-label={`Tem ${r.map((x) => x.nome).join(', ')}`}>
       {r.map(({ Icone, nome }) => (
-        <Icone key={nome} size={13} aria-hidden />
+        <Icone key={nome} size={15} aria-hidden />
       ))}
     </span>
   );

@@ -1,15 +1,13 @@
 // Hooks de dados das telas. Cada um é um ponto único: a tela não sabe de onde vem o dado.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dataISO } from '../core/calendario';
 import { proximoSetlist, setlistAnterior, setlistDaSemana } from '../core/setlist';
 import { fonte } from './index';
 import {
-  AO_VIVO_DESLIGADO,
   NOMES_HINARIO,
   lerRef,
   refDeHino,
-  type AoVivo,
   type Hino,
   type HinarioId,
   type Musica,
@@ -193,25 +191,4 @@ export function useAlternarFavorito() {
     onError: (_e, _ref, ctx) => qc.setQueryData(chaves.favoritos, ctx?.antes),
     onSettled: () => qc.invalidateQueries({ queryKey: chaves.favoritos }),
   });
-}
-
-/** Estado do Ao vivo, sempre atualizado em tempo real. */
-export function useAoVivo(): AoVivo {
-  const [estado, setEstado] = useState<AoVivo>(AO_VIVO_DESLIGADO);
-  useEffect(() => {
-    let vivo = true;
-    void fonte.aoVivo().then((e) => vivo && setEstado(e));
-    const sair = fonte.assinarAoVivo((e) => setEstado(e));
-    return () => {
-      vivo = false;
-      sair();
-    };
-  }, []);
-  return estado;
-}
-
-export function useAcompanhando(ativo: boolean): number {
-  const [n, setN] = useState(0);
-  useEffect(() => (ativo ? fonte.assinarAcompanhando(setN) : undefined), [ativo]);
-  return n;
 }

@@ -4,12 +4,16 @@ import { dataLonga } from '../core/calendario';
 import { useConfirmarPresenca } from '../data/consultas';
 import type { Culto, Presenca, StatusPresenca } from '../data/tipos';
 import { Botao } from '../ui/Botao';
+import { AreaDeTexto } from '../ui/Campo';
+import { Etiqueta } from '../ui/Etiqueta';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toast';
 
-export function textoPresenca(p: Presenca | undefined): string {
-  if (!p) return 'Aguardando você';
-  return p.status === 'vou' ? 'Presença confirmada' : 'Você avisou que não vai';
+/** Vai, não vai ou ainda não respondeu. `minha` fala com a própria pessoa. */
+export function EtiquetaPresenca({ presenca, minha }: { presenca: Presenca | undefined; minha?: boolean }) {
+  if (!presenca) return <Etiqueta tipo="pendente">Pendente</Etiqueta>;
+  if (presenca.status === 'nao_vou') return <Etiqueta tipo="negada">{minha ? 'Você não vai' : 'Não vai'}</Etiqueta>;
+  return <Etiqueta tipo="sucesso">{minha ? 'Você vai' : 'Vai'}</Etiqueta>;
 }
 
 /** Vou / Não vou + observação opcional. */
@@ -36,8 +40,8 @@ export function PresencaSheet({
       role="radio"
       aria-checked={status === v}
       onClick={() => setStatus(v)}
-      className={`flex min-h-16 flex-1 items-center justify-center gap-2 rounded-2xl border-2 text-[16px] font-bold transition-colors ${
-        status === v ? 'border-primaria bg-primaria-suave text-primaria' : 'border-borda text-texto'
+      className={`flex min-h-16 flex-1 items-center justify-center gap-2 rounded-2xl border-2 text-corpo font-bold transition-colors ${
+        status !== v ? 'border-borda-forte text-texto' : v === 'vou' ? 'border-primaria bg-primaria-suave text-primaria' : 'border-erro text-erro'
       }`}
     >
       <Icone size={20} aria-hidden /> {rotulo}
@@ -45,30 +49,25 @@ export function PresencaSheet({
   );
 
   return (
-    <Sheet aberto aoFechar={aoFechar} titulo="Confirmar presença" descricao={`${funcao} · ${culto.nome} · ${dataLonga(culto.data)}`}>
+    <Sheet aberto aoFechar={aoFechar} titulo="Você vai?" descricao={`${funcao} · ${culto.nome} · ${dataLonga(culto.data)}`}>
       <div role="radiogroup" aria-label="Você vai?" className="flex gap-3">
         {opcao('vou', 'Vou', Check)}
         {opcao('nao_vou', 'Não vou', X)}
       </div>
-      <label className="mt-4 block">
-        <span className="text-legenda text-texto-2">Observação (opcional)</span>
-        <textarea
+      <div className="mt-5">
+        <AreaDeTexto
+          rotulo="Recado para o líder (opcional)"
           value={obs}
           maxLength={280}
           onChange={(e) => setObs(e.target.value)}
           rows={2}
           placeholder={status === 'nao_vou' ? 'Ex.: estarei viajando' : 'Ex.: chego às 18h30'}
-          className="mt-1 w-full rounded-xl border border-borda bg-bg p-3 text-corpo outline-none focus:border-primaria"
+          erro={confirmar.error && 'Não deu para enviar. Confira sua internet e tente de novo.'}
         />
-      </label>
-      {confirmar.error && (
-        <p role="alert" className="mt-2 text-legenda text-erro">
-          Não deu para salvar: {(confirmar.error as Error).message}
-        </p>
-      )}
+      </div>
       <Botao
         largo
-        className="mt-4"
+        className="mt-5"
         disabled={!status || confirmar.isPending}
         onClick={() =>
           status &&
@@ -83,7 +82,7 @@ export function PresencaSheet({
           )
         }
       >
-        {confirmar.isPending ? 'Enviando…' : 'Enviar'}
+        {confirmar.isPending ? 'Enviando…' : 'Enviar resposta'}
       </Botao>
     </Sheet>
   );

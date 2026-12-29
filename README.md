@@ -1,8 +1,8 @@
 # MM IBNM 2.0
 
-App (PWA) do Ministério de Música da IBNM: setlist da semana, leitor de cifra e letra dos hinários e das músicas do ministério, escala com confirmação de presença e Ao vivo (o líder conduz e todos acompanham).
+App (PWA) do Ministério de Música da IBNM: setlist da semana, leitor de cifra e letra dos hinários e das músicas do ministério e escala com confirmação de presença.
 
-Reconstrução do app antigo, seguindo o spec em [issue #1](https://github.com/ezequielbrilhantedev/mmibnm-app/issues/1) e o design da Rodada 1.
+Reconstrução do app antigo, seguindo o spec em [issue #1](https://github.com/ezequielbrilhantedev/mmibnm-app/issues/1) e o [plano da v1](docs/plano-de-implementacao.md). O desenho das telas fica no quadro MM IBNM, no Claude Design: toda tela é aprovada lá antes de virar código.
 
 ## Rodar
 
@@ -13,17 +13,14 @@ npm run dev        # http://localhost:5173
 
 Sem configuração, o app abre em **modo demonstração**: dados de exemplo no próprio aparelho e perfis prontos na tela de entrada (Ana = membro escalada, Bruno = ADM principal, Novo cadastro = aguardando aprovação). As datas acompanham a semana atual.
 
-Para ver o **Ao vivo**, abra duas abas:
-
-1. Na primeira, entre como Bruno, abra um hino do setlist e use **Mais → Iniciar Ao vivo**.
-2. Na segunda, entre como Ana e toque em **Entrar** na faixa dourada.
-3. Use **Próxima para todos** na aba do Bruno.
+Cada aba guarda o próprio perfil: dá para abrir o app como Bruno em uma e como Ana em outra e comparar as telas.
 
 ## Comandos
 
 | Comando | O que faz |
 |---|---|
-| `npm test` | Testes do núcleo (cifra, tons, calendário, busca, setlist) e das regras do banco (RLS) |
+| `npm test` | Testes do núcleo (cifra, tons, calendário, busca, setlist), das telas, do contraste das cores e das regras do banco (RLS) |
+| `npm run test:e2e` | Teste de ponta a ponta no Chrome instalado: entrar, abrir o setlist e ler um hino |
 | `npm run lint` / `npm run typecheck` | ESLint e TypeScript |
 | `npm run build` | Build de produção em `dist/` |
 | `npm run dados` | Regenera `public/data/hinarios/*.json` a partir do app antigo (`../mmibnmapp`) |
@@ -37,8 +34,8 @@ src/core/       Núcleo de domínio em TS puro (sem React, sem Supabase)
   busca         Sem acento/caixa, A–Z, trecho da letra
   setlist       "Esta semana" / "Próxima" / posição no culto
 src/data/       Contrato FonteDeDados + implementações demo e Supabase + hooks (TanStack Query)
-src/telas/      Início, Setlist, Leitor (cifra, tom, rolar, fonte, acordes, palco, Ao vivo), Repertório, Busca, Escala, Mais, Entrar
-src/ui/         Componentes do design system (botões, sheet, segmentado, barra de topo…)
+src/telas/      Início, Setlist, Leitor (cifra, tom, rolar, fonte, acordes, palco), Repertório, Busca, Escala, Mais, Entrar
+src/ui/         Componentes do design system (botão, campo, folha, segmentado, chip, linha de menu, etiqueta, estados…)
 supabase/       Migrações SQL (tabelas + RLS + RPC) e testes de permissão
 ```
 
@@ -57,7 +54,7 @@ supabase/       Migrações SQL (tabelas + RLS + RPC) e testes de permissão
    ```
 
 3. Copie `.env.example` para `.env.local` e preencha `VITE_FONTE_DADOS=supabase`, a URL e a chave **publicável**.
-4. Rode o app e confira login, setlist, presença e Ao vivo. A implementação Supabase (`src/data/supabase`) segue o mesmo contrato da demonstração, mas ainda não foi exercitada contra um projeto real.
+4. Rode o app e confira login, setlist e presença. A implementação Supabase (`src/data/supabase`) segue o mesmo contrato da demonstração, mas ainda não foi exercitada contra um projeto real.
 
 ## Publicação
 

@@ -1,4 +1,4 @@
-import { ChevronLeft, Search, X } from 'lucide-react';
+import { ChevronLeft, Search } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { corresponde, normalizar, posicaoNoTexto, trechoEncontrado } from '../core/busca';
@@ -6,7 +6,9 @@ import { lerCifra, textoDaLinha } from '../core/cifra/cifra';
 import { pecaDeHino, pecaDeMusica, useHinario, useMusicas } from '../data/consultas';
 import type { Peca } from '../data/tipos';
 import { BotaoIcone } from '../ui/Botao';
-import { Esqueleto, Vazio } from '../ui/diversos';
+import { CampoBusca } from '../ui/Campo';
+import { Chip } from '../ui/Chip';
+import { Esqueleto, Vazio } from '../ui/estados';
 import { usePreferencia } from '../app/preferencias';
 import { ItemRepertorio } from './ItemRepertorio';
 
@@ -65,23 +67,7 @@ export default function Busca() {
         <BotaoIcone rotulo="Voltar" onClick={() => navegar(-1)} className="-ml-3">
           <ChevronLeft aria-hidden />
         </BotaoIcone>
-        <label className="flex min-h-12 flex-1 items-center gap-2 rounded-xl border border-borda bg-surface px-3 focus-within:border-primaria">
-          <Search size={20} className="text-apoio" aria-hidden />
-          <input
-            autoFocus
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar música, hino ou trecho"
-            className="min-w-0 flex-1 bg-transparent text-corpo outline-none placeholder:text-apoio"
-            aria-label="Buscar música, hino ou trecho"
-            enterKeyHint="search"
-          />
-          {busca && (
-            <button type="button" aria-label="Limpar" onClick={() => setBusca('')} className="text-apoio">
-              <X size={18} />
-            </button>
-          )}
-        </label>
+        <CampoBusca className="flex-1" autoFocus valor={busca} aoMudar={setBusca} rotulo="Buscar música, hino ou trecho" />
       </div>
 
       {!resultado ? (
@@ -91,9 +77,7 @@ export default function Busca() {
             <ul className="mt-2 flex flex-wrap gap-2">
               {recentes.map((r) => (
                 <li key={r}>
-                  <button type="button" onClick={() => setBusca(r)} className="min-h-10 rounded-full border border-borda px-3.5 text-[14px] font-semibold">
-                    {r}
-                  </button>
+                  <Chip onClick={() => setBusca(r)}>{r}</Chip>
                 </li>
               ))}
             </ul>
@@ -102,9 +86,7 @@ export default function Busca() {
       ) : carregando ? (
         <Esqueleto linhas={6} className="mt-4" />
       ) : resultado.musicas.length + resultado.hinos.length + resultado.trechos.length === 0 ? (
-        <div className="mt-4">
-          <Vazio titulo={`Nada encontrado para “${termo}”`} texto="Confira a grafia ou tente um trecho menor da letra." />
-        </div>
+        <Vazio Icone={Search} titulo={`Nada com “${termo}”`} texto="Confira a grafia ou tente só uma ou duas palavras do trecho que você lembra." />
       ) : (
         <div className="mt-2 flex flex-col gap-5" onClick={lembrar}>
           <Grupo titulo="Músicas" itens={resultado.musicas} />
@@ -116,12 +98,12 @@ export default function Busca() {
                 {resultado.trechos.slice(0, LIMITE * 2).map(({ peca, letra }) => (
                   <li key={peca.ref}>
                     <Link to={`/ler/${peca.ref}`} className="block py-3">
-                      <span className="block font-bold">
+                      <span className="block text-subtitulo">
                         {peca.numero ? `${peca.numero} · ` : ''}
                         {peca.titulo}
-                        <span className="font-normal text-texto-2"> · {peca.origem}</span>
+                        <span className="text-legenda text-texto-2"> · {peca.origem}</span>
                       </span>
-                      <span className="mt-0.5 block text-[14px] text-texto-2">
+                      <span className="mt-0.5 block text-legenda text-texto-2">
                         <Destaque texto={trechoEncontrado(letra, termo) ?? ''} termo={termo} />
                       </span>
                     </Link>
@@ -161,7 +143,7 @@ function Destaque({ texto, termo }: { texto: string; termo: string }) {
   return (
     <>
       {texto.slice(0, p[0])}
-      <mark className="rounded bg-dourado-suave px-0.5 font-bold text-texto">{texto.slice(p[0], p[1])}</mark>
+      <mark className="rounded bg-primaria-suave px-0.5 font-extrabold text-primaria">{texto.slice(p[0], p[1])}</mark>
       {texto.slice(p[1])}
     </>
   );

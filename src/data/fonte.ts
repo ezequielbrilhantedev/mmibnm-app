@@ -1,7 +1,6 @@
 // Contrato da camada de dados. As telas só conhecem esta interface; a implementação
 // é escolhida por VITE_FONTE_DADOS: "demo" (dados de exemplo no aparelho) ou "supabase".
 import type {
-  AoVivo,
   Culto,
   Hino,
   HinarioId,
@@ -38,16 +37,6 @@ export interface FonteDeDados {
 
   favoritos(): Promise<Ref[]>;
   alternarFavorito(ref: Ref): Promise<boolean>;
-
-  aoVivo(): Promise<AoVivo>;
-  /** Recebe o estado sempre que o líder troca a música, inicia ou encerra. */
-  assinarAoVivo(cb: (estado: AoVivo) => void): () => void;
-  conduzir(ref: Ref, setlistId: string | null, eventoId: string | null): Promise<void>;
-  encerrarAoVivo(): Promise<void>;
-  /** Quantas pessoas acompanham agora (para a barra do líder). */
-  assinarAcompanhando(cb: (n: number) => void): () => void;
-  /** Este aparelho está acompanhando o Ao vivo (conta para o líder). */
-  anunciarAcompanhando(ativo: boolean): () => void;
 }
 
 /** Hinários são dados estáticos versionados; ficam no cache do Service Worker depois da 1ª abertura. */

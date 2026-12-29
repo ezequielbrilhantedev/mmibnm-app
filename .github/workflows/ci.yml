@@ -24,3 +24,5 @@ jobs:
       # Núcleo de domínio + regras do banco (RLS) num Postgres em memória (PGlite)
       - run: npm test
       - run: npm run build
+      # Entrar, abrir o setlist e ler um hino, no Chrome que já vem no runner
+      - run: npm run test:e2e

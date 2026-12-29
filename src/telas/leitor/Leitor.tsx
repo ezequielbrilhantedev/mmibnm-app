@@ -1,24 +1,16 @@
-import { ChevronDown, ChevronLeft, ChevronRight, EllipsisVertical, Pause, Play, Radio, X } from 'lucide-react';
+import { ALargeSmall, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, EllipsisVertical, Minus, Music, Pause, Play, Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { distanciaEntreTons, normalizarSemitons, transporTom } from '../../core/cifra/acorde';
 import { acordesDaCifra, cifraEmTexto, lerCifra, transporCifra } from '../../core/cifra/cifra';
 import { posicaoNoSetlist } from '../../core/setlist';
 import { aplicarTema, usePreferencia, useTema } from '../../app/preferencias';
-import { fonte } from '../../data';
-import {
-  useAcompanhando,
-  useAlternarFavorito,
-  useAoVivo,
-  useFavoritos,
-  usePeca,
-  usePecas,
-  useSessao,
-  useSetlists,
-} from '../../data/consultas';
-import { temSecao, type ItemSetlist, type Ref } from '../../data/tipos';
-import { BotaoIcone } from '../../ui/Botao';
-import { ErroCarregar, Esqueleto } from '../../ui/diversos';
+import { useAlternarFavorito, useFavoritos, usePeca, usePecas, useSetlists } from '../../data/consultas';
+import type { ItemSetlist, Ref } from '../../data/tipos';
+import { Botao, BotaoIcone } from '../../ui/Botao';
+import { ErroCarregar, Esqueleto, Vazio } from '../../ui/estados';
+import { Etiqueta } from '../../ui/Etiqueta';
+import { Segmentado } from '../../ui/Segmentado';
 import { useToast } from '../../ui/Toast';
 import { CifraView, type Modo } from './CifraView';
 import { useRecolherAoRolar, useRolagemAutomatica, useTelaLigada } from './hooks';
@@ -35,28 +27,17 @@ export default function Leitor() {
   const setlistId = params.get('setlist');
   const eventoParam = params.get('evento');
   const palco = params.get('palco') === '1';
-  const querAcompanhar = params.get('aovivo') === '1';
 
-  const { data: eu } = useSessao();
   const { peca, carregando, erro } = usePeca(ref);
   const setlists = useSetlists();
-  const aoVivo = useAoVivo();
   const favoritos = useFavoritos();
   const alternarFavorito = useAlternarFavorito();
 
-  // ---------------- papel no Ao vivo
-  const souLider = aoVivo.ativo && aoVivo.conduzidoPor?.id === eu?.id;
-  const acompanhando = querAcompanhar && aoVivo.ativo && !souLider;
-  const pessoas = useAcompanhando(souLider);
-  useEffect(() => fonte.anunciarAcompanhando(acompanhando), [acompanhando]);
-
   // ---------------- contexto do setlist ("5 de 6 · Culto da noite")
-  const contextoSetlistId = acompanhando || souLider ? aoVivo.setlistId : setlistId;
-  const contextoEventoId = acompanhando || souLider ? aoVivo.eventoId : eventoParam;
-  const setlist = setlists.data?.find((s) => s.id === contextoSetlistId) ?? null;
+  const setlist = setlists.data?.find((s) => s.id === setlistId) ?? null;
   const posicao = useMemo(
-    () => (setlist ? posicaoNoSetlist<ItemSetlist>(setlist.eventos, (i) => i.ref === ref, contextoEventoId ?? undefined) : null),
-    [setlist, ref, contextoEventoId],
+    () => (setlist ? posicaoNoSetlist<ItemSetlist>(setlist.eventos, (i) => i.ref === ref, eventoParam ?? undefined) : null),
+    [setlist, ref, eventoParam],
   );
   const vizinhos = useMemo(() => [posicao?.anterior?.item.ref, posicao?.proximo?.item.ref].filter(Boolean) as Ref[], [posicao]);
   const { pecas: pecasVizinhas } = usePecas(vizinhos);
@@ -89,7 +70,7 @@ export default function Leitor() {
   const [recolhido, setRecolhido] = useState(false);
   const [controlesPalco, setControlesPalco] = useState(false);
 
-  useTelaLigada(rolando || palco || telaLigadaPref || acompanhando || souLider);
+  useTelaLigada(rolando || palco || telaLigadaPref);
   useRolagemAutomatica(rolando, velocidade, () => {
     setRolando(false);
     toast('Fim da música');
@@ -115,44 +96,20 @@ export default function Leitor() {
       if (setlist) q.set('setlist', setlist.id);
       if (eventoId) q.set('evento', eventoId);
       if (palco) q.set('palco', '1');
-      if (querAcompanhar) q.set('aovivo', '1');
       navegar(`/ler/${destino}?${q}`, { replace: true });
     },
-    [setlist, palco, querAcompanhar, navegar],
+    [setlist, palco, navegar],
   );
 
-  // Acompanhando: a música troca sozinha quando o líder troca.
-  useEffect(() => {
-    if (!acompanhando || !aoVivo.ref || aoVivo.ref === ref) return;
-    irPara(aoVivo.ref, aoVivo.eventoId);
-  }, [acompanhando, aoVivo.ref, aoVivo.eventoId, ref, irPara]);
-  const estavaAoVivo = useRef(false);
-  useEffect(() => {
-    if (querAcompanhar && estavaAoVivo.current && !aoVivo.ativo) toast('O Ao vivo terminou.');
-    estavaAoVivo.current = aoVivo.ativo;
-  }, [aoVivo.ativo, querAcompanhar, toast]);
+  const anterior = () => posicao?.anterior && irPara(posicao.anterior.item.ref, posicao.anterior.evento.id);
+  const proxima = () => posicao?.proximo && irPara(posicao.proximo.item.ref, posicao.proximo.evento.id);
 
-  const conduzirPara = useCallback(
-    async (destino: Ref, eventoId: string | null) => {
-      try {
-        await fonte.conduzir(destino, setlist?.id ?? null, eventoId);
-        irPara(destino, eventoId);
-      } catch (e) {
-        toast((e as Error).message);
-      }
-    },
-    [setlist, irPara, toast],
-  );
-
-  const anterior = () => posicao?.anterior && (souLider ? conduzirPara : irPara)(posicao.anterior.item.ref, posicao.anterior.evento.id);
-  const proxima = () => posicao?.proximo && (souLider ? conduzirPara : irPara)(posicao.proximo.item.ref, posicao.proximo.evento.id);
-
-  // Deslizar para o lado = Anterior / Próxima (quem acompanha não navega sozinho).
+  // Deslizar para o lado = Anterior / Próxima.
   const toque = useRef<{ x: number; y: number } | null>(null);
   const aoSoltar = (x: number, y: number) => {
     const ini = toque.current;
     toque.current = null;
-    if (!ini || acompanhando) return;
+    if (!ini) return;
     const dx = x - ini.x;
     if (Math.abs(dx) < 80 || Math.abs(y - ini.y) > Math.abs(dx) * 0.6) return;
     if (dx < 0) proxima();
@@ -161,7 +118,6 @@ export default function Leitor() {
 
   const voltar = () => (window.history.length > 1 ? navegar(-1) : navegar('/'));
   const favorito = (favoritos.data ?? []).includes(ref);
-  const podeConduzir = temSecao(eu, 'playlist') || temSecao(eu, 'hinos');
 
   const compartilhar = async () => {
     if (!cifra || !peca) return;
@@ -171,12 +127,6 @@ export default function Leitor() {
       comAcordes: modo === 'cifra',
     });
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
-  };
-
-  const encerrar = async () => {
-    if (!window.confirm('Encerrar o Ao vivo para todos?')) return;
-    await fonte.encerrarAoVivo();
-    toast('Ao vivo encerrado');
   };
 
   // ---------------- estados de carregamento
@@ -189,10 +139,23 @@ export default function Leitor() {
   if (erro || !peca || !cifra)
     return (
       <div className="mx-auto max-w-[640px] px-4 pt-6">
-        <BotaoIcone rotulo="Voltar" onClick={voltar}>
+        <BotaoIcone rotulo="Voltar" className="-ml-3" onClick={voltar}>
           <ChevronLeft aria-hidden />
         </BotaoIcone>
-        {erro ? <ErroCarregar erro={erro} /> : <ErroCarregar erro={new Error('Esta música não foi encontrada.')} />}
+        {erro ? (
+          <ErroCarregar oQue="a música" />
+        ) : (
+          <Vazio
+            Icone={Music}
+            titulo="Esta música não está mais aqui"
+            texto="Ela pode ter saído do Repertório ou mudado de endereço."
+            acao={
+              <Botao variante="secundario" onClick={() => navegar('/repertorio')}>
+                Ver o repertório
+              </Botao>
+            }
+          />
+        )}
       </div>
     );
 
@@ -201,38 +164,13 @@ export default function Leitor() {
 
   return (
     <div className="min-h-dvh bg-bg">
-      {/* Faixas do Ao vivo */}
-      <div className="sticky top-0 z-40">
-        {acompanhando && (
-          <div className="flex items-center gap-3 bg-dourado px-4 py-2.5 text-[#3a2c00] pt-seguro">
-            <Radio size={18} aria-hidden />
-            <span className="flex-1 text-[14px] font-bold">Ao vivo · conduzido por {aoVivo.conduzidoPor?.nome}</span>
-            <button type="button" className="min-h-10 rounded-lg px-3 font-bold" onClick={() => navegar(`/ler/${ref}`, { replace: true })}>
-              Sair
-            </button>
-          </div>
-        )}
-        {souLider && (
-          <div className="flex items-center gap-3 bg-primaria px-4 py-2.5 text-sobre-primaria pt-seguro">
-            <Radio size={18} aria-hidden />
-            <span className="flex-1">
-              <span className="block text-[14px] font-bold">Você está conduzindo</span>
-              <span className="block text-[12px] opacity-85">{pessoas} pessoas acompanhando</span>
-            </span>
-            <button type="button" className="min-h-10 rounded-lg bg-sobre-primaria/15 px-3 font-bold" onClick={encerrar}>
-              Encerrar
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* Topo: voltar, título, número e "⋯" (exibição). Recolhe ao rolar. */}
       <header
-        className={`sticky z-30 border-b border-transparent bg-bg/95 backdrop-blur transition-transform duration-200 ${acompanhando || souLider ? 'top-[52px]' : 'top-0'} ${
+        className={`sticky top-0 z-30 border-b border-transparent bg-bg/95 backdrop-blur transition-transform duration-200 pt-seguro ${
           recolhido && !palco ? '-translate-y-full' : ''
         }`}
       >
-        <div className="mx-auto flex max-w-[640px] items-center gap-1 px-2 pt-2 pt-seguro">
+        <div className="mx-auto flex min-h-15 max-w-[640px] items-center gap-1 px-2 pt-2">
           <BotaoIcone rotulo="Voltar" onClick={palco ? () => irSemPalco() : voltar}>
             {palco ? <X aria-hidden /> : <ChevronLeft aria-hidden />}
           </BotaoIcone>
@@ -248,12 +186,12 @@ export default function Leitor() {
         </div>
         {posicao && !palco && (
           <div className="mx-auto max-w-[640px] px-4 pb-2">
-            <div className="flex items-center gap-3 text-[13px]">
+            <div className="flex items-center gap-3 text-legenda">
               <span className="font-extrabold">
                 {posicao.posicao} de {posicao.total}
               </span>
               <span className="truncate text-texto-2">{posicao.evento.nome}</span>
-              <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+              <span className="h-1 flex-1 overflow-hidden rounded-full bg-borda" aria-hidden>
                 <span className="block h-full rounded-full bg-primaria" style={{ width: `${(posicao.posicao / posicao.total) * 100}%` }} />
               </span>
             </div>
@@ -272,11 +210,12 @@ export default function Leitor() {
         }}
       >
         {temTomPessoal && (
-          <p className="mb-3 inline-flex rounded-full bg-dourado-suave px-3 py-1 text-[13px] font-bold text-dourado-texto">
-            Seu tom {tomAtual} · {tomCulto ? `culto ${tomCulto}` : `original ${tomOriginal}`}
+          <p className="mb-3">
+            <Etiqueta tipo="neutra">
+              Seu tom {tomAtual} · {tomCulto ? `culto ${tomCulto}` : `original ${tomOriginal}`}
+            </Etiqueta>
           </p>
         )}
-        {acompanhando && <p className="mb-3 text-legenda text-texto-2">O líder troca a música para todos. Tom e fonte são só seus.</p>}
 
         <CifraView
           cifra={cifra}
@@ -290,7 +229,7 @@ export default function Leitor() {
 
         {peca.creditos.length > 0 && (
           <details className="group mt-8 border-t border-borda pt-4">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[15px] text-texto-2">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-corpo text-texto-2">
               Autoria, tradução e melodia
               <ChevronDown size={18} className="transition-transform group-open:rotate-180" aria-hidden />
             </summary>
@@ -308,76 +247,69 @@ export default function Leitor() {
       <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-borda bg-bg/97 backdrop-blur pb-seguro">
         <div className="mx-auto max-w-[640px] px-3 pt-2 pb-2">
           {rolando && (
-            <div className="mb-2 flex items-center justify-center gap-2 text-[13px] font-bold">
-              <button type="button" className="size-10 rounded-full border border-borda" aria-label="Mais devagar" onClick={() => setVelocidade(Math.max(8, velocidade - 6))}>
-                −
-              </button>
-              <span className="w-28 text-center">Velocidade {Math.round(velocidade / 6)}</span>
-              <button type="button" className="size-10 rounded-full border border-borda" aria-label="Mais rápido" onClick={() => setVelocidade(Math.min(120, velocidade + 6))}>
-                +
-              </button>
+            <div className="mb-2 flex items-center justify-center gap-2">
+              <BotaoIcone rotulo="Mais devagar" tonal onClick={() => setVelocidade(Math.max(8, velocidade - 6))}>
+                <Minus size={20} aria-hidden />
+              </BotaoIcone>
+              <span className="w-28 text-center text-legenda">Velocidade {Math.round(velocidade / 6)}</span>
+              <BotaoIcone rotulo="Mais rápido" tonal onClick={() => setVelocidade(Math.min(120, velocidade + 6))}>
+                <Plus size={20} aria-hidden />
+              </BotaoIcone>
             </div>
           )}
 
-          {souLider && posicao?.proximo ? (
-            <button
-              type="button"
-              onClick={proxima}
-              className="mb-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 font-bold text-sobre-primaria"
-            >
-              <span className="shrink-0">Próxima para todos ·</span>
-              <span className="truncate">{proximaPeca ? rotuloPeca(proximaPeca.numero, proximaPeca.titulo) : '…'}</span>
-              <ChevronRight size={18} className="shrink-0" aria-hidden />
-            </button>
-          ) : (
-            posicao &&
-            !acompanhando &&
+          {posicao &&
             (palco ? (
               <div className="mb-2 grid grid-cols-2 gap-3">
-                <button type="button" disabled={!posicao.anterior} onClick={anterior} className="min-h-16 rounded-2xl bg-surface-2 text-[18px] font-bold disabled:opacity-30">
-                  ‹ Anterior
-                </button>
-                <button type="button" disabled={!posicao.proximo} onClick={proxima} className="min-h-16 rounded-2xl bg-primaria text-[18px] font-bold text-sobre-primaria disabled:opacity-30">
-                  Próxima ›
-                </button>
+                <Botao variante="secundario" className="min-h-16 rounded-2xl text-[17px]" disabled={!posicao.anterior} icone={<ChevronLeft size={22} aria-hidden />} onClick={anterior}>
+                  Anterior
+                </Botao>
+                <Botao className="min-h-16 rounded-2xl text-[17px]" disabled={!posicao.proximo} onClick={proxima}>
+                  Próxima <ChevronRight size={22} aria-hidden />
+                </Botao>
               </div>
             ) : (
-              <div className="mb-1 flex items-center justify-between gap-2 text-[14px]">
-                <button type="button" disabled={!posicao.anterior} onClick={anterior} className="flex min-h-10 items-center gap-1 font-semibold text-texto-2 disabled:opacity-30">
+              <div className="mb-1 flex items-center justify-between gap-2 text-legenda">
+                <button type="button" disabled={!posicao.anterior} onClick={anterior} className="flex min-h-11 items-center gap-1 font-semibold text-texto-2 disabled:text-borda-forte">
                   <ChevronLeft size={18} aria-hidden /> Anterior
                 </button>
-                <button type="button" disabled={!posicao.proximo} onClick={proxima} className="flex min-h-10 min-w-0 items-center gap-1 disabled:opacity-30">
-                  <span className="text-texto-2">Próxima</span>
+                <button type="button" disabled={!posicao.proximo} onClick={proxima} className="flex min-h-11 min-w-0 items-center gap-1 disabled:text-borda-forte">
+                  <span className={posicao.proximo ? 'text-texto-2' : ''}>Próxima</span>
                   <span className="truncate font-bold">{proximaPeca ? rotuloPeca(proximaPeca.numero, proximaPeca.titulo) : posicao.proximo ? '…' : 'fim'}</span>
-                  <ChevronRight size={18} aria-hidden />
+                  <ChevronRight size={18} className="shrink-0" aria-hidden />
                 </button>
               </div>
-            ))
-          )}
+            ))}
 
           {mostrarControles && (
             <div className="flex items-center gap-1">
-              <div className="w-[148px] shrink-0">
-                <SegmentoModo modo={modo} aoMudar={setModo} />
+              <div className="w-34 shrink-0">
+                <Segmentado<Modo>
+                  rotulo="Cifra ou letra"
+                  valor={modo}
+                  aoMudar={setModo}
+                  opcoes={[
+                    { valor: 'cifra', rotulo: 'Cifra' },
+                    { valor: 'letra', rotulo: 'Letra' },
+                  ]}
+                />
               </div>
               <Controle rotulo="Tom" onClick={() => setSheet('tom')} desativado={!tomOriginal}>
-                <span className={`text-[17px] font-extrabold ${temTomPessoal ? 'text-dourado-texto' : ''}`}>{tomAtual || '—'}</span>
+                <span className="text-[18px] font-extrabold text-acorde">{tomAtual || '—'}</span>
               </Controle>
               <Controle rotulo={rolando ? 'Pausar' : 'Rolar'} onClick={() => setRolando(!rolando)} ativo={rolando}>
-                {rolando ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden />}
+                {rolando ? <Pause size={24} aria-hidden /> : <Play size={24} aria-hidden />}
               </Controle>
               <Controle rotulo="Fonte" onClick={() => setSheet('fonte')}>
-                <span className="text-[15px] font-bold">
-                  A<span className="text-[11px]">a</span>
-                </span>
+                <ALargeSmall size={24} aria-hidden />
               </Controle>
               {palco ? (
                 <Controle rotulo="Sair" onClick={() => irSemPalco()}>
-                  <X size={20} aria-hidden />
+                  <X size={24} aria-hidden />
                 </Controle>
               ) : (
                 <Controle rotulo="Mais" onClick={() => setSheet('mais')}>
-                  <span className="text-[18px] leading-none font-bold">···</span>
+                  <Ellipsis size={24} aria-hidden />
                 </Controle>
               )}
             </div>
@@ -412,11 +344,11 @@ export default function Leitor() {
       <MaisSheet
         aberto={sheet === 'mais'}
         aoFechar={() => setSheet(null)}
-        ehAdm={!!eu && eu.papel !== 'membro'}
         favorito={favorito}
         aoFavoritar={() => {
+          setSheet(null);
           alternarFavorito.mutate(ref);
-          toast(favorito ? 'Removido dos favoritos' : 'Adicionado aos favoritos');
+          toast(favorito ? 'Saiu dos favoritos' : 'Guardado nos favoritos', { rotulo: 'Desfazer', fazer: () => alternarFavorito.mutate(ref) });
         }}
         aoCompartilhar={compartilhar}
         aoAcordes={() => {
@@ -425,11 +357,6 @@ export default function Leitor() {
         }}
         partituraUrl={peca.partituraUrl}
         youtube={peca.youtube}
-        aoVivoDisponivel={podeConduzir && !souLider}
-        aoIniciarAoVivo={() => {
-          setSheet(null);
-          void conduzirPara(ref, posicao?.evento.id ?? null);
-        }}
       />
     </div>
   );
@@ -443,25 +370,6 @@ export default function Leitor() {
 
 function rotuloPeca(numero: number | null, titulo: string) {
   return numero ? `${numero} · ${titulo}` : titulo;
-}
-
-function SegmentoModo({ modo, aoMudar }: { modo: Modo; aoMudar: (m: Modo) => void }) {
-  return (
-    <div role="tablist" aria-label="Cifra ou letra" className="flex rounded-xl bg-surface-2 p-1">
-      {(['cifra', 'letra'] as const).map((m) => (
-        <button
-          key={m}
-          role="tab"
-          type="button"
-          aria-selected={modo === m}
-          onClick={() => aoMudar(m)}
-          className={`min-h-11 flex-1 rounded-lg text-[15px] font-bold ${modo === m ? 'bg-surface text-texto shadow-sm' : 'text-texto-2'}`}
-        >
-          {m === 'cifra' ? 'Cifra' : 'Letra'}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function Controle({
