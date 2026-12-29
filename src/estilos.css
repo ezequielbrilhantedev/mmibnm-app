@@ -3,27 +3,40 @@
 /* Tema escuro controlado pelo atributo data-theme no <html> (claro / escuro / automático). */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Tokens do design system (Rodada 1 · 1a) */
+/* Tokens do design system aprovado (quadro MM IBNM, página 1).
+   Laranja é só dos acordes e do tom na leitura. Dourado só marca "você".
+   Os pares de contraste são conferidos em src/estilos.test.ts. */
 :root {
   --bg: #faf8f4;
   --surface: #ffffff;
   --surface-2: #f2efe8;
   --text: #1b1f1c;
   --text-2: #5b625d;
-  --apoio: #8c8a84;
+  --apoio: #6e6c65;
   --border: #e5e0d6;
+  --border-forte: #8c8a80;
   --primary: #0f4d3a;
   --primary-hover: #146446;
   --on-primary: #ffffff;
   --primary-soft: #eaf4ef;
-  --chord: #146446;
+  --aba: #cfe6da;
+  --destaque: #0f4d3a;
+  --on-destaque-2: #cfe6da;
+  --destaque-borda: #3f9670;
+  --chord: #a8350a;
   --accent: #e8b923;
   --accent-text: #7a5c00;
   --accent-soft: #fbf1cf;
   --sucesso: #1f7a4d;
-  --alerta: #a25e00;
+  --alerta: #8f5200;
   --erro: #b42318;
+  --on-erro: #ffffff;
   --info: #1d5fa8;
+  --elevado: #ffffff;
+  --esqueleto: #e5e0d6;
+  --aviso-bg: #1b1f1c;
+  --aviso-text: #ffffff;
+  --aviso-acao: #a3d0b9;
   color-scheme: light;
 }
 
@@ -33,19 +46,30 @@
   --surface-2: #19231e;
   --text: #e7ede9;
   --text-2: #a0aea6;
-  --apoio: #7d8a83;
+  --apoio: #8b9891;
   --border: #26332d;
+  --border-forte: #64756c;
   --primary: #5cc79a;
   --primary-hover: #86d9b3;
   --on-primary: #07261d;
   --primary-soft: #14281f;
-  --chord: #86d9b3;
+  --aba: #14281f;
+  --destaque: #0b3a2c;
+  --on-destaque-2: #a3d0b9;
+  --destaque-borda: #3f9670;
+  --chord: #ff9d6b;
   --accent-text: #f0cf63;
   --accent-soft: #2e2710;
   --sucesso: #5cc79a;
   --alerta: #f0a94a;
   --erro: #f2867c;
+  --on-erro: #3a0d08;
   --info: #7fb3f0;
+  --elevado: #26332d;
+  --esqueleto: #19231e;
+  --aviso-bg: #e7ede9;
+  --aviso-text: #0a0f0c;
+  --aviso-acao: #0f4d3a;
   color-scheme: dark;
 }
 
@@ -59,10 +83,15 @@
   --color-texto-2: var(--text-2);
   --color-apoio: var(--apoio);
   --color-borda: var(--border);
+  --color-borda-forte: var(--border-forte);
   --color-primaria: var(--primary);
   --color-primaria-hover: var(--primary-hover);
   --color-sobre-primaria: var(--on-primary);
   --color-primaria-suave: var(--primary-soft);
+  --color-aba: var(--aba);
+  --color-destaque: var(--destaque);
+  --color-sobre-destaque-2: var(--on-destaque-2);
+  --color-destaque-borda: var(--destaque-borda);
   --color-acorde: var(--chord);
   --color-dourado: var(--accent);
   --color-dourado-texto: var(--accent-text);
@@ -70,18 +99,14 @@
   --color-sucesso: var(--sucesso);
   --color-alerta: var(--alerta);
   --color-erro: var(--erro);
+  --color-sobre-erro: var(--on-erro);
   --color-info: var(--info);
 
-  --color-verde-50: #eaf4ef;
-  --color-verde-100: #cfe6da;
-  --color-verde-200: #a3d0b9;
-  --color-verde-300: #6fb594;
-  --color-verde-400: #3f9670;
-  --color-verde-500: #1f7a56;
-  --color-verde-600: #146446;
-  --color-verde-700: #0f4d3a;
-  --color-verde-800: #0b3a2c;
-  --color-verde-900: #07261d;
+  --color-elevado: var(--elevado);
+  --color-esqueleto: var(--esqueleto);
+  --color-aviso: var(--aviso-bg);
+  --color-aviso-texto: var(--aviso-text);
+  --color-aviso-acao: var(--aviso-acao);
 
   /* Escala tipográfica (Plus Jakarta Sans) */
   --text-display: 32px;
@@ -90,13 +115,16 @@
   --text-titulo: 22px;
   --text-titulo--line-height: 30px;
   --text-titulo--font-weight: 800;
+  --text-secao: 20px;
+  --text-secao--line-height: 28px;
+  --text-secao--font-weight: 800;
   --text-subtitulo: 17px;
   --text-subtitulo--line-height: 24px;
   --text-subtitulo--font-weight: 700;
   --text-corpo: 16px;
   --text-corpo--line-height: 24px;
-  --text-legenda: 13px;
-  --text-legenda--line-height: 18px;
+  --text-legenda: 14px;
+  --text-legenda--line-height: 20px;
   --text-legenda--font-weight: 500;
   --text-sobretitulo: 12px;
   --text-sobretitulo--line-height: 16px;
@@ -117,9 +145,12 @@ body {
   overscroll-behavior-y: none;
 }
 
-:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+/* Na camada base, para o campo que já desenha o próprio foco poder tirar este contorno. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
 }
 
 /* ---------- Cifra: cada palavra é um bloco; a linha quebra entre palavras ---------- */

@@ -27,13 +27,13 @@ export function ProvedorToast({ children }: { children: ReactNode }) {
         {toast && (
           <div
             key={toast.id}
-            className="pointer-events-auto flex max-w-[420px] items-center gap-4 rounded-xl bg-[#1B1F1C] px-4 py-3 text-[15px] text-white shadow-lg"
+            className="pointer-events-auto flex max-w-[420px] items-center gap-4 min-h-13 rounded-[14px] bg-aviso py-1 pr-4 pl-5 text-corpo font-medium text-aviso-texto shadow-lg"
           >
             <span>{toast.texto}</span>
             {toast.acao && (
               <button
                 type="button"
-                className="min-h-10 font-bold text-dourado"
+                className="min-h-11 font-bold text-aviso-acao"
                 onClick={() => {
                   toast.acao?.fazer();
                   setToast(null);

@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useSessao } from '../data/consultas';
-import { Esqueleto } from '../ui/diversos';
+import { Esqueleto } from '../ui/estados';
 import { ProvedorToast } from '../ui/Toast';
 import { LayoutAbas } from './Layout';
 import { useTema } from './preferencias';

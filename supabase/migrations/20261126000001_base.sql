@@ -1,5 +1,5 @@
 -- MM IBNM 2.0 · esquema base do MVP
--- Membros e permissões, repertório, setlist, ao vivo, escala, presença e favoritos.
+-- Membros e permissões, repertório, setlist, escala, presença e favoritos.
 -- Regra geral: só membro APROVADO lê conteúdo interno; escrita depende da SEÇÃO liberada.
 
 -- ---------------------------------------------------------------------------
@@ -164,25 +164,6 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- Ao vivo: uma linha só; o líder conduz e todos acompanham via Realtime
--- ---------------------------------------------------------------------------
-create table public.ao_vivo (
-  id             int primary key default 1 check (id = 1),
-  ativo          boolean not null default false,
-  setlist_id     uuid references public.setlists (id) on delete set null,
-  evento_id      uuid references public.setlist_eventos (id) on delete set null,
-  musica_id      uuid references public.musicas (id) on delete set null,
-  hinario        text,
-  hino_numero    int,
-  conduzido_por  uuid references public.membros (id) on delete set null,
-  desde          timestamptz,
-  updated_at     timestamptz not null default now()
-);
-insert into public.ao_vivo (id) values (1);
-create trigger trg_ao_vivo_upd before update on public.ao_vivo
-  for each row execute function public.tocar_updated_at();
-
--- ---------------------------------------------------------------------------
 -- Escala e presença (presença por culto)
 -- ---------------------------------------------------------------------------
 create table public.cultos (
@@ -232,7 +213,6 @@ alter table public.musicas            enable row level security;
 alter table public.setlists           enable row level security;
 alter table public.setlist_eventos    enable row level security;
 alter table public.setlist_itens      enable row level security;
-alter table public.ao_vivo            enable row level security;
 alter table public.cultos             enable row level security;
 alter table public.escala_atribuicoes enable row level security;
 alter table public.presencas          enable row level security;
@@ -274,11 +254,6 @@ create policy itens_ler on public.setlist_itens for select to authenticated
 create policy itens_escrever on public.setlist_itens for all to authenticated
   using (public.tem_secao('playlist')) with check (public.tem_secao('playlist'));
 
-create policy ao_vivo_ler on public.ao_vivo for select to authenticated using (public.eh_aprovado());
-create policy ao_vivo_conduzir on public.ao_vivo for update to authenticated
-  using (public.tem_secao('hinos') or public.tem_secao('playlist'))
-  with check (public.tem_secao('hinos') or public.tem_secao('playlist'));
-
 create policy cultos_ler on public.cultos for select to authenticated using (public.eh_aprovado());
 create policy cultos_escrever on public.cultos for all to authenticated
   using (public.tem_secao('escala')) with check (public.tem_secao('escala'));
@@ -304,6 +279,6 @@ grant execute on function public.publicar_setlist(uuid) to authenticated;
 -- Realtime (só existe no Supabase)
 do $$ begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
-    alter publication supabase_realtime add table public.ao_vivo, public.setlists, public.presencas;
+    alter publication supabase_realtime add table public.setlists, public.presencas;
   end if;
 end $$;

@@ -121,12 +121,7 @@ describe('setlist', () => {
   });
 });
 
-describe('ao vivo, presença e favoritos', () => {
-  it('só quem tem Hinos ou Setlist conduz o Ao vivo', async () => {
-    expect(await como(db, membro, (tx) => afetadas(tx.query(`update ao_vivo set ativo = true`)))).toBe(0);
-    expect(await como(db, admSetlist, (tx) => afetadas(tx.query(`update ao_vivo set ativo = true, conduzido_por = $1`, [admSetlist])))).toBe(1);
-  });
-
+describe('presença e favoritos', () => {
   it('membro confirma a própria presença e não a de outro', async () => {
     expect(await como(db, membro, (tx) => afetadas(tx.query(`insert into presencas (membro_id, culto_id, status) values ($1, $2, 'vou')`, [membro, culto])))).toBe(1);
     await recusa(como(db, membro, (tx) => tx.query(`insert into presencas (membro_id, culto_id, status) values ($1, $2, 'vou')`, [admSetlist, culto])));

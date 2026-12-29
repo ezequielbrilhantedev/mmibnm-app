@@ -1,4 +1,4 @@
-import { CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, ListMusic } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { dataCurta, periodoLongo } from '../core/calendario';
@@ -6,7 +6,8 @@ import { usePecas, useSemana } from '../data/consultas';
 import type { Setlist } from '../data/tipos';
 import { BarraTopo } from '../ui/BarraTopo';
 import { Botao } from '../ui/Botao';
-import { ErroCarregar, Esqueleto, Sobretitulo, Vazio } from '../ui/diversos';
+import { ErroCarregar, Esqueleto, Vazio } from '../ui/estados';
+import { Etiqueta } from '../ui/Etiqueta';
 import { Segmentado } from '../ui/Segmentado';
 import { ItemRepertorio } from './ItemRepertorio';
 
@@ -37,8 +38,8 @@ export function TelaSetlist() {
     >
       <BarraTopo titulo="Setlist" />
       {qual === 'anterior' ? (
-        <Botao variante="terciario" className="-ml-3 mb-2" onClick={() => mudar('atual')}>
-          ← Voltar para esta semana
+        <Botao variante="terciario" className="-ml-5 mb-2" icone={<ChevronLeft size={20} aria-hidden />} onClick={() => mudar('atual')}>
+          Voltar para esta semana
         </Botao>
       ) : (
         <Segmentado
@@ -56,15 +57,16 @@ export function TelaSetlist() {
         {semana.isLoading ? (
           <Esqueleto linhas={6} />
         ) : semana.error ? (
-          <ErroCarregar erro={semana.error} tentar={() => void semana.refetch()} />
+          <ErroCarregar oQue="o setlist" tentar={() => void semana.refetch()} />
         ) : setlist ? (
           <ConteudoSetlist setlist={setlist} />
         ) : qual === 'proxima' ? (
-          <Vazio titulo="A próxima semana ainda não foi montada" texto="Quando o líder publicar, ela aparece aqui e você recebe um aviso." />
+          <Vazio Icone={ListMusic} titulo="O próximo setlist ainda não foi publicado" texto="O líder ainda está montando a semana. Quando ficar pronta, ela aparece aqui." />
         ) : (
           <Vazio
+            Icone={ListMusic}
             titulo="O setlist desta semana ainda não saiu"
-            texto="Quando o líder publicar, você recebe um aviso. Enquanto isso, dá para ensaiar pelo Repertório."
+            texto="Quando o líder publicar, ele aparece aqui. Enquanto isso, dá para ensaiar pelo Repertório."
             acao={
               semana.anterior && (
                 <Botao variante="secundario" onClick={() => mudar('anterior')}>
@@ -91,22 +93,22 @@ function ConteudoSetlist({ setlist }: { setlist: Setlist }) {
 
   return (
     <>
-      <Sobretitulo>{periodoLongo(setlist.inicio, setlist.fim)}</Sobretitulo>
+      <p className="text-[14px] leading-5 font-semibold text-texto-2">{periodoLongo(setlist.inicio, setlist.fim)}</p>
       <h2 className="mt-1 text-titulo">{setlist.tema || setlist.nome || 'Setlist'}</h2>
-      {setlist.textoBase && <p className="mt-1 text-[15px] text-texto-2">Texto base: {setlist.textoBase}</p>}
-      {erro && <ErroCarregar erro={erro} />}
+      {setlist.textoBase && <p className="mt-1 text-corpo text-texto-2">{setlist.textoBase}</p>}
+      {erro && <ErroCarregar oQue="as músicas" />}
 
       <div className="mt-6 flex flex-col gap-7">
         {setlist.eventos.map((ev) => (
           <section key={ev.id} id={`evento-${ev.id}`} aria-labelledby={`t-${ev.id}`} className="scroll-mt-4">
-            <header className="flex items-center gap-2 border-b border-borda pb-2">
-              <h3 id={`t-${ev.id}`} className="text-subtitulo">
+            <header className="flex items-baseline gap-2.5 border-b border-borda pb-2">
+              <h3 id={`t-${ev.id}`} className="text-secao">
                 {ev.nome}
               </h3>
-              <span className="text-[14px] text-texto-2">{dataCurta(ev.data)}</span>
+              <span className="text-legenda text-texto-2">{dataCurta(ev.data)}</span>
               {ev.concluido && (
-                <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primaria-suave px-2.5 py-1 text-[12px] font-bold text-sucesso">
-                  <CheckCircle2 size={14} aria-hidden /> Concluído
+                <span className="ml-auto">
+                  <Etiqueta tipo="sucesso">Concluído</Etiqueta>
                 </span>
               )}
             </header>

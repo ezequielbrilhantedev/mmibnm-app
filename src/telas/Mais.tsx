@@ -1,99 +1,43 @@
-import {
-  Archive,
-  BookOpen,
-  ChevronRight,
-  Coins,
-  Download,
-  History,
-  LogOut,
-  Megaphone,
-  Mic2,
-  Music2,
-  Settings,
-  ShieldCheck,
-  Timer,
-  User,
-  Users,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
+import { LogOut, Smartphone } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTema, type Tema } from '../app/preferencias';
 import { fonte } from '../data';
 import { useSessao } from '../data/consultas';
-import { Avatar } from '../ui/diversos';
 import { BarraTopo } from '../ui/BarraTopo';
+import { Botao } from '../ui/Botao';
+import { Avatar } from '../ui/diversos';
+import { GrupoMenu, LinhaMenu } from '../ui/LinhaMenu';
 import { Segmentado } from '../ui/Segmentado';
+import { Sheet } from '../ui/Sheet';
 
-function Item({ Icone, rotulo, emBreve, onClick }: { Icone: typeof User; rotulo: string; emBreve?: boolean; onClick?: () => void }) {
-  return (
-    <li>
-      <button
-        type="button"
-        disabled={emBreve && !onClick}
-        onClick={onClick}
-        className="flex min-h-14 w-full items-center gap-3 px-1 text-left text-[16px] font-semibold disabled:text-texto-2"
-      >
-        <Icone size={22} className="text-primaria" aria-hidden />
-        <span className="flex-1">{rotulo}</span>
-        {emBreve ? (
-          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-texto-2">em breve</span>
-        ) : (
-          <ChevronRight size={18} className="text-apoio" aria-hidden />
-        )}
-      </button>
-    </li>
-  );
-}
+const PAPEIS = { membro: 'Membro', adm: 'ADM', principal: 'ADM principal' } as const;
 
-function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="mb-1 text-sobretitulo uppercase text-texto-2">{titulo}</h2>
-      <ul className="divide-y divide-borda rounded-2xl border border-borda bg-surface px-3">{children}</ul>
-    </section>
-  );
-}
-
+/** Só entra aqui o que já funciona: nada de "em breve". */
 export default function Mais() {
   const { data: eu } = useSessao();
   const [tema, setTema] = useTema();
+  const [instalar, setInstalar] = useState(false);
   const navegar = useNavigate();
-  const ehAdm = !!eu && eu.papel !== 'membro';
 
   return (
     <>
       <BarraTopo titulo="Mais" />
       {eu && (
-        <div className="mb-5 flex items-center gap-3">
+        <div className="flex min-h-18 items-center gap-4 px-1">
           <Avatar nome={eu.nome} foto={eu.fotoUrl} voce tamanho={52} />
           <div>
             <p className="text-subtitulo">{eu.nome}</p>
-            <p className="text-legenda text-texto-2">
-              {eu.papel === 'principal' ? 'ADM principal' : eu.papel === 'adm' ? 'ADM' : 'Membro'} · {[...eu.vocais, ...eu.instrumentos].join(', ') || 'MM IBNM'}
-            </p>
+            <p className="text-legenda text-texto-2">{[PAPEIS[eu.papel], [...eu.vocais, ...eu.instrumentos].join(', ')].filter(Boolean).join(' · ')}</p>
           </div>
         </div>
       )}
 
-      <div className="flex flex-col gap-5">
-        <Grupo titulo="Ministério">
-          <Item Icone={Mic2} rotulo="Ensaios" emBreve />
-          <Item Icone={History} rotulo="Histórico de músicas" emBreve />
-          <Item Icone={Coins} rotulo="Setor Financeiro" emBreve />
-          <Item Icone={Archive} rotulo="Inventário" emBreve />
-          <Item Icone={BookOpen} rotulo="Academia de Música" emBreve />
-        </Grupo>
-
-        <Grupo titulo="Ferramentas">
-          <Item Icone={Timer} rotulo="Metrônomo" emBreve />
-          <Item Icone={Music2} rotulo="Afinador" emBreve />
-        </Grupo>
-
+      <div className="mt-6 flex flex-col gap-6">
         <section>
           <h2 className="mb-2 text-sobretitulo uppercase text-texto-2">Aparência</h2>
           <Segmentado<Tema>
             rotulo="Tema"
-            compacto
             valor={tema}
             aoMudar={setTema}
             opcoes={[
@@ -104,10 +48,9 @@ export default function Mais() {
           />
         </section>
 
-        <Grupo titulo="Conta">
-          <Item Icone={User} rotulo="Meu perfil" emBreve />
-          <Item Icone={Download} rotulo="Instalar o app" onClick={() => alert('Android (Chrome): menu ⋮ → Instalar app.\niPhone (Safari): Compartilhar → Adicionar à Tela de Início.')} />
-          <Item
+        <GrupoMenu titulo="Ajustes">
+          <LinhaMenu Icone={Smartphone} rotulo="Instalar o app" onClick={() => setInstalar(true)} />
+          <LinhaMenu
             Icone={LogOut}
             rotulo="Sair"
             onClick={async () => {
@@ -115,21 +58,26 @@ export default function Mais() {
               navegar('/entrar', { replace: true });
             }}
           />
-        </Grupo>
+        </GrupoMenu>
 
-        {ehAdm && (
-          <Grupo titulo="Gestão">
-            <Item Icone={Settings} rotulo="Montar setlist" emBreve />
-            <Item Icone={Megaphone} rotulo="Central de avisos" emBreve />
-            <Item Icone={Users} rotulo="Membros" emBreve />
-            {eu?.papel === 'principal' && <Item Icone={ShieldCheck} rotulo="Papéis e permissões" emBreve />}
-          </Grupo>
-        )}
-
-        <p className="text-center text-legenda text-apoio">
-          MM IBNM 2.0 · {fonte.tipo === 'demo' ? 'modo demonstração' : 'conectado'}
-        </p>
+        <p className="text-center text-legenda text-texto-2">MM IBNM 2.0 · {fonte.tipo === 'demo' ? 'modo demonstração' : 'conectado'}</p>
       </div>
+
+      <Sheet aberto={instalar} aoFechar={() => setInstalar(false)} titulo="Instalar o app" descricao="O app fica na tela inicial e abre mais rápido.">
+        <dl className="flex flex-col gap-4">
+          <div>
+            <dt className="text-subtitulo">Android, no Chrome</dt>
+            <dd className="text-corpo text-texto-2">Abra o menu do navegador e toque em Instalar app.</dd>
+          </div>
+          <div>
+            <dt className="text-subtitulo">iPhone, no Safari</dt>
+            <dd className="text-corpo text-texto-2">Toque em Compartilhar e depois em Adicionar à Tela de Início.</dd>
+          </div>
+        </dl>
+        <Botao largo className="mt-6" onClick={() => setInstalar(false)}>
+          Entendi
+        </Botao>
+      </Sheet>
     </>
   );
 }

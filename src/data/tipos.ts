@@ -132,21 +132,3 @@ export interface Presenca {
   status: StatusPresenca;
   observacao: string;
 }
-
-export interface AoVivo {
-  ativo: boolean;
-  ref: Ref | null;
-  setlistId: string | null;
-  eventoId: string | null;
-  conduzidoPor: { id: string; nome: string } | null;
-  desde: string | null;
-}
-
-export const AO_VIVO_DESLIGADO: AoVivo = {
-  ativo: false,
-  ref: null,
-  setlistId: null,
-  eventoId: null,
-  conduzidoPor: null,
-  desde: null,
-};

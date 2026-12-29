@@ -1,21 +1,12 @@
-// Modo demonstração: tudo no aparelho. Presença, favoritos e Ao vivo ficam no localStorage;
-// o Ao vivo é sincronizado entre abas pelo BroadcastChannel (abra duas abas para ver).
+// Modo demonstração: tudo no aparelho. Presença e favoritos ficam no localStorage.
 import { carregarHinario, type FonteDeDados } from '../fonte';
-import {
-  AO_VIVO_DESLIGADO,
-  type AoVivo,
-  type Membro,
-  type Presenca,
-  type Ref,
-  type StatusPresenca,
-} from '../tipos';
+import type { Membro, Presenca, Ref, StatusPresenca } from '../tipos';
 import { MUSICAS_DEMO, cultosDemo, hojeDemo, membrosDemo, setlistsDemo } from './dados';
 
 const CHAVE = {
   sessao: 'mm:demo:sessao',
   presencas: 'mm:demo:presencas',
   favoritos: 'mm:demo:favoritos',
-  aoVivo: 'mm:demo:aovivo',
 };
 
 function ler<T>(chave: string, padrao: T): T {
@@ -37,38 +28,12 @@ function gravar(chave: string, valor: unknown) {
 
 const atraso = <T>(v: T) => new Promise<T>((ok) => setTimeout(() => ok(v), 120));
 
-type Mensagem = { tipo: 'aovivo'; estado: AoVivo } | { tipo: 'acompanhando'; aba: string; ativo: boolean } | { tipo: 'sessao' };
-
 export function criarFonteDemo(): FonteDeDados {
-  const canal = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mm-demo') : null;
-  const aba = crypto.randomUUID();
   const ouvintesSessao = new Set<() => void>();
-  const ouvintesAoVivo = new Set<(e: AoVivo) => void>();
-  const ouvintesAcompanhando = new Set<(n: number) => void>();
-  const acompanhantes = new Map<string, number>();
-
-  const contarAcompanhando = () => {
-    const agora = Date.now();
-    for (const [k, t] of acompanhantes) if (agora - t > 6000) acompanhantes.delete(k);
-    // Na demonstração, soma algumas pessoas "da igreja" às abas reais.
-    const n = acompanhantes.size + 12;
-    ouvintesAcompanhando.forEach((cb) => cb(n));
-  };
-
-  canal?.addEventListener('message', (ev: MessageEvent<Mensagem>) => {
-    const m = ev.data;
-    if (m.tipo === 'aovivo') ouvintesAoVivo.forEach((cb) => cb(m.estado));
-    if (m.tipo === 'sessao') ouvintesSessao.forEach((cb) => cb());
-    if (m.tipo === 'acompanhando') {
-      if (m.ativo) acompanhantes.set(m.aba, Date.now());
-      else acompanhantes.delete(m.aba);
-      contarAcompanhando();
-    }
-  });
 
   const membros = () => membrosDemo(hojeDemo());
   // A sessão é por aba (sessionStorage), com a última escolha como padrão para abas novas.
-  // Assim dá para abrir o líder numa aba e um membro em outra e ver o Ao vivo.
+  // Assim dá para abrir o líder numa aba e um membro em outra e comparar as telas.
   const idSessao = (): string | null => {
     try {
       const daAba = sessionStorage.getItem(CHAVE.sessao);
@@ -89,15 +54,7 @@ export function criarFonteDemo(): FonteDeDados {
     if (!m?.aprovado) throw new Error('Seu cadastro ainda não foi aprovado.');
     return m;
   };
-  const avisarSessao = () => {
-    ouvintesSessao.forEach((cb) => cb());
-    canal?.postMessage({ tipo: 'sessao' } satisfies Mensagem);
-  };
-  const publicarAoVivo = (estado: AoVivo) => {
-    gravar(CHAVE.aoVivo, estado);
-    ouvintesAoVivo.forEach((cb) => cb(estado));
-    canal?.postMessage({ tipo: 'aovivo', estado } satisfies Mensagem);
-  };
+  const avisarSessao = () => ouvintesSessao.forEach((cb) => cb());
 
   return {
     tipo: 'demo',
@@ -166,51 +123,6 @@ export function criarFonteDemo(): FonteDeDados {
       todos[m.id] = [...meus];
       gravar(CHAVE.favoritos, todos);
       return agora;
-    },
-
-    aoVivo: () => atraso(ler<AoVivo>(CHAVE.aoVivo, AO_VIVO_DESLIGADO)),
-    assinarAoVivo(cb) {
-      ouvintesAoVivo.add(cb);
-      return () => ouvintesAoVivo.delete(cb);
-    },
-    async conduzir(ref, setlistId, eventoId) {
-      const m = exigirAprovado();
-      if (!(m.papel === 'principal' || m.secoes.includes('hinos') || m.secoes.includes('playlist')))
-        throw new Error('Só quem cuida do Setlist ou dos Hinos conduz o Ao vivo.');
-      const atual = ler<AoVivo>(CHAVE.aoVivo, AO_VIVO_DESLIGADO);
-      publicarAoVivo({
-        ativo: true,
-        ref,
-        setlistId,
-        eventoId,
-        conduzidoPor: { id: m.id, nome: m.nome },
-        desde: atual.ativo ? atual.desde : new Date().toISOString(),
-      });
-    },
-    async encerrarAoVivo() {
-      publicarAoVivo(AO_VIVO_DESLIGADO);
-    },
-    assinarAcompanhando(cb) {
-      ouvintesAcompanhando.add(cb);
-      contarAcompanhando();
-      const t = setInterval(contarAcompanhando, 3000);
-      return () => {
-        clearInterval(t);
-        ouvintesAcompanhando.delete(cb);
-      };
-    },
-    anunciarAcompanhando(ativo) {
-      const enviar = (a: boolean) => canal?.postMessage({ tipo: 'acompanhando', aba, ativo: a } satisfies Mensagem);
-      if (!ativo) {
-        enviar(false);
-        return () => undefined;
-      }
-      enviar(true);
-      const t = setInterval(() => enviar(true), 3000);
-      return () => {
-        clearInterval(t);
-        enviar(false);
-      };
     },
   };
 }

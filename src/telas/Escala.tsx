@@ -1,14 +1,14 @@
-import { Check, Clock, X } from 'lucide-react';
+import { CalendarCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { dataLonga } from '../core/calendario';
-import { dataISO } from '../core/calendario';
+import { dataISO, dataLonga } from '../core/calendario';
 import { useCultos, usePresencas, useSessao } from '../data/consultas';
 import { temSecao, type Culto, type Presenca } from '../data/tipos';
 import { BarraTopo } from '../ui/BarraTopo';
 import { Botao } from '../ui/Botao';
-import { Cartao, ErroCarregar, Esqueleto, Vazio } from '../ui/diversos';
+import { Cartao } from '../ui/diversos';
+import { ErroCarregar, Esqueleto, Vazio } from '../ui/estados';
 import { Segmentado } from '../ui/Segmentado';
-import { PresencaSheet, textoPresenca } from './PresencaSheet';
+import { EtiquetaPresenca, PresencaSheet } from './PresencaSheet';
 
 type Filtro = 'proximas' | 'todas' | 'minhas';
 
@@ -36,7 +36,6 @@ export default function Escala() {
       <BarraTopo titulo="Escala" />
       <Segmentado
         rotulo="Filtrar escala"
-        compacto
         valor={filtro}
         aoMudar={setFiltro}
         opcoes={[
@@ -50,11 +49,12 @@ export default function Escala() {
         {cultos.isLoading ? (
           <Esqueleto linhas={4} />
         ) : cultos.error ? (
-          <ErroCarregar erro={cultos.error} tentar={() => void cultos.refetch()} />
+          <ErroCarregar oQue="a escala" tentar={() => void cultos.refetch()} />
         ) : lista.length === 0 ? (
           <Vazio
-            titulo={filtro === 'minhas' ? 'Você não está escalado nos próximos cultos' : 'Nenhum culto na escala'}
-            texto="Quando o líder publicar a escala, ela aparece aqui."
+            Icone={CalendarCheck}
+            titulo={filtro === 'minhas' ? 'Você não está na escala por enquanto' : 'A próxima escala ainda não saiu'}
+            texto={filtro === 'minhas' ? 'Quando o líder colocar você em um culto, ele aparece aqui.' : 'Quando o líder publicar, você vê aqui quem serve em cada culto.'}
           />
         ) : (
           lista.map((c) => {
@@ -62,7 +62,7 @@ export default function Escala() {
             const minhaPresenca = presencaDe(eu?.id ?? null, c.id);
             const passado = c.data < hoje;
             return (
-              <Cartao key={c.id} className={`p-5 ${minha ? 'border-dourado' : ''}`}>
+              <Cartao key={c.id} className={minha ? 'border-dourado' : ''}>
                 <p className="text-legenda text-texto-2">{dataLonga(c.data)}</p>
                 <h2 className="text-subtitulo">{c.nome}</h2>
                 <dl className="mt-3 flex flex-col gap-2">
@@ -70,15 +70,15 @@ export default function Escala() {
                     const voce = a.membroId === eu?.id;
                     const p = presencaDe(a.membroId, c.id);
                     return (
-                      <div key={i} className="flex items-center gap-3">
-                        <dt className="w-24 shrink-0 text-[14px] text-texto-2">{a.funcao}</dt>
+                      <div key={i} className="flex items-center gap-2">
+                        <dt className="w-19 shrink-0 text-legenda text-texto-2">{a.funcao}</dt>
                         <dd
-                          className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-[15px] font-bold ${
-                            voce ? 'bg-dourado-suave text-dourado-texto' : 'bg-surface-2'
+                          className={`flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-corpo font-semibold ${
+                            voce ? 'bg-dourado-suave font-extrabold text-dourado-texto' : ''
                           }`}
                         >
-                          <span className="truncate">{voce ? `${a.nome} (você)` : a.nome}</span>
-                          {veStatus && a.membroId && <StatusMini p={p} />}
+                          <span className="min-w-0 flex-1">{voce ? `${a.nome} (você)` : a.nome}</span>
+                          {veStatus && a.membroId && <EtiquetaPresenca presenca={p} />}
                         </dd>
                       </div>
                     );
@@ -86,11 +86,11 @@ export default function Escala() {
                 </dl>
                 {minha && !passado && (
                   <div className="mt-4 flex items-center gap-3">
-                    <span className="flex flex-1 items-center gap-1.5 text-[14px] text-texto-2">
-                      <Clock size={15} aria-hidden /> {textoPresenca(minhaPresenca)}
+                    <span className="flex-1">
+                      <EtiquetaPresenca presenca={minhaPresenca} minha />
                     </span>
                     <Botao variante="secundario" onClick={() => setAberto({ culto: c, funcao: minha.funcao })}>
-                      {minhaPresenca ? 'Alterar' : 'Confirmar presença'}
+                      {minhaPresenca ? 'Mudar resposta' : 'Confirmar presença'}
                     </Botao>
                   </div>
                 )}
@@ -104,19 +104,5 @@ export default function Escala() {
         <PresencaSheet culto={aberto.culto} funcao={aberto.funcao} atual={presencaDe(eu?.id ?? null, aberto.culto.id)} aoFechar={() => setAberto(null)} />
       )}
     </>
-  );
-}
-
-/** Para o líder da escala: quem confirmou, quem não vai, quem não respondeu. */
-function StatusMini({ p }: { p: Presenca | undefined }) {
-  if (!p) return <span className="ml-auto text-[12px] font-semibold text-apoio">sem resposta</span>;
-  return p.status === 'vou' ? (
-    <span className="ml-auto flex items-center gap-0.5 text-[12px] text-sucesso">
-      <Check size={14} aria-hidden /> vai
-    </span>
-  ) : (
-    <span className="ml-auto flex items-center gap-0.5 text-[12px] text-erro">
-      <X size={14} aria-hidden /> não vai
-    </span>
   );
 }

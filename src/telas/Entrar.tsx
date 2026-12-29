@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { fonte } from '../data';
 import { useSessao } from '../data/consultas';
 import { Botao } from '../ui/Botao';
+import { Campo } from '../ui/Campo';
 import { Avatar, Logo } from '../ui/diversos';
 
 const PAPEIS = { membro: 'Membro', adm: 'ADM', principal: 'ADM principal' } as const;
@@ -44,7 +45,7 @@ export function Entrar() {
       {perfis.length > 0 ? (
         <section className="mt-8">
           <h2 className="text-subtitulo">Modo demonstração</h2>
-          <p className="mt-1 text-[15px] text-texto-2">
+          <p className="mt-1 text-corpo text-texto-2">
             O app ainda não está ligado ao banco. Escolha um perfil para conhecer as telas com dados de exemplo.
           </p>
           <ul className="mt-4 flex flex-col gap-2">
@@ -56,11 +57,11 @@ export function Entrar() {
                     await fonte.entrarComo?.(p.id);
                     navegar(p.aprovado ? destino : '/aguardando', { replace: true });
                   }}
-                  className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-borda bg-surface px-4 text-left hover:border-primaria"
+                  className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-borda-forte bg-surface px-4 text-left hover:border-primaria"
                 >
                   <Avatar nome={p.nome} />
                   <span className="flex-1">
-                    <span className="block font-bold">{p.nome}</span>
+                    <span className="block text-subtitulo">{p.nome}</span>
                     <span className="block text-legenda text-texto-2">
                       {p.aprovado ? `${PAPEIS[p.papel]} · ${[...p.vocais, ...p.instrumentos].join(', ')}` : 'Cadastro aguardando aprovação'}
                     </span>
@@ -76,33 +77,16 @@ export function Entrar() {
             Entrar com Google
           </Botao>
           <p className="my-2 text-center text-legenda text-texto-2">ou com e-mail</p>
-          <label className="flex flex-col gap-1">
-            <span className="text-legenda text-texto-2">E-mail</span>
-            <input
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="min-h-12 rounded-xl border border-borda bg-surface px-3 text-corpo outline-none focus:border-primaria"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-legenda text-texto-2">Senha</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              className="min-h-12 rounded-xl border border-borda bg-surface px-3 text-corpo outline-none focus:border-primaria"
-            />
-          </label>
-          {erro && (
-            <p role="alert" className="text-legenda text-erro">
-              {erro}
-            </p>
-          )}
+          <Campo rotulo="E-mail" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Campo
+            rotulo="Senha"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            erro={erro}
+          />
           <Botao type="submit" largo disabled={enviando} className="mt-2">
             {enviando ? 'Entrando…' : 'Entrar'}
           </Botao>
@@ -121,17 +105,15 @@ export function AguardandoAprovacao() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[420px] flex-col px-5 pt-14 pb-8">
       <Logo tamanho={56} />
-      <span className="mt-8 flex size-14 items-center justify-center rounded-2xl bg-dourado-suave text-dourado-texto">
-        <Clock size={28} aria-hidden />
-      </span>
-      <h1 className="mt-4 text-titulo">Cadastro recebido, {membro.nome.split(' ')[0]}!</h1>
+      <Clock size={40} aria-hidden className="mt-8 text-primaria" />
+      <h1 className="mt-5 text-titulo">Cadastro recebido, {membro.nome.split(' ')[0]}!</h1>
       <p className="mt-2 text-corpo text-texto-2">
-        Um ADM do ministério precisa aprovar seu acesso. Assim que isso acontecer, o app abre normalmente neste aparelho.
+        O ADM principal precisa aprovar sua entrada. Depois disso, o app abre normalmente neste celular.
       </p>
       <Botao
         variante="terciario"
         className="mt-auto"
-        icone={<LogOut size={18} aria-hidden />}
+        icone={<LogOut size={20} aria-hidden />}
         onClick={async () => {
           await fonte.sair();
           navegar('/entrar', { replace: true });

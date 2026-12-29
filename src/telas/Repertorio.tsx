@@ -1,4 +1,4 @@
-import { Search, Star, X } from 'lucide-react';
+import { Search, Star } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { corresponde, letraInicial } from '../core/busca';
@@ -6,7 +6,9 @@ import { pecaDeHino, pecaDeMusica, useFavoritos, useHinario, useMusicas } from '
 import type { HinarioId, Peca } from '../data/tipos';
 import { BarraTopo } from '../ui/BarraTopo';
 import { Botao } from '../ui/Botao';
-import { ErroCarregar, Esqueleto, Vazio } from '../ui/diversos';
+import { CampoBusca } from '../ui/Campo';
+import { Chip } from '../ui/Chip';
+import { ErroCarregar, Esqueleto, Vazio } from '../ui/estados';
 import { Segmentado } from '../ui/Segmentado';
 import { ItemRepertorio } from './ItemRepertorio';
 
@@ -53,7 +55,6 @@ export default function Repertorio() {
       <BarraTopo titulo="Repertório" />
       <Segmentado
         rotulo="Repertório"
-        compacto
         valor={aba}
         aoMudar={trocarAba}
         opcoes={[
@@ -63,53 +64,34 @@ export default function Repertorio() {
         ]}
       />
 
-      <label className="mt-4 flex min-h-12 items-center gap-2 rounded-xl border border-borda bg-surface px-3 focus-within:border-primaria">
-        <Search size={20} className="text-apoio" aria-hidden />
-        <input
-          value={busca}
-          onChange={(e) => {
-            setBusca(e.target.value);
-            setLimite(PAGINA);
-          }}
-          placeholder={aba === 'musicas' ? 'Buscar título ou artista' : 'Número ou título do hino'}
-          inputMode={aba === 'musicas' ? 'search' : 'text'}
-          className="min-w-0 flex-1 bg-transparent text-corpo outline-none placeholder:text-apoio"
-          aria-label="Buscar no repertório"
-        />
-        {busca && (
-          <button type="button" aria-label="Limpar busca" onClick={() => setBusca('')} className="text-apoio">
-            <X size={18} />
-          </button>
-        )}
-      </label>
+      <CampoBusca
+        className="mt-4"
+        valor={busca}
+        aoMudar={(v) => {
+          setBusca(v);
+          setLimite(PAGINA);
+        }}
+        rotulo="Buscar no repertório"
+        placeholder={aba === 'musicas' ? 'Buscar título ou artista' : 'Número ou título do hino'}
+      />
 
       <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
-        <button
-          type="button"
-          aria-pressed={soFavoritos}
-          onClick={() => setSoFavoritos(!soFavoritos)}
-          className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-bold ${
-            soFavoritos ? 'border-primaria bg-primaria-suave text-primaria' : 'border-borda text-texto-2'
-          }`}
-        >
-          <Star size={15} aria-hidden className={soFavoritos ? 'fill-current' : ''} /> Favoritos
-        </button>
+        <Chip ativo={soFavoritos} icone={<Star size={16} aria-hidden className={soFavoritos ? 'fill-current' : ''} />} onClick={() => setSoFavoritos(!soFavoritos)}>
+          Favoritos
+        </Chip>
         {letras.map((l) => (
-          <button
+          <Chip
             key={l}
-            type="button"
-            aria-pressed={letra === l}
+            ativo={letra === l}
             aria-label={`Letra ${l}`}
+            className="px-0"
             onClick={() => {
               setLetra(letra === l ? null : l);
               setLimite(PAGINA);
             }}
-            className={`flex size-10 shrink-0 items-center justify-center rounded-full border text-[14px] font-bold ${
-              letra === l ? 'border-primaria bg-primaria text-sobre-primaria' : 'border-borda text-texto-2'
-            }`}
           >
             {l}
-          </button>
+          </Chip>
         ))}
       </div>
 
@@ -117,11 +99,16 @@ export default function Repertorio() {
         {fonteAtual.isLoading ? (
           <Esqueleto linhas={7} />
         ) : fonteAtual.error ? (
-          <ErroCarregar erro={fonteAtual.error} tentar={() => void fonteAtual.refetch()} />
+          <ErroCarregar oQue={aba === 'musicas' ? 'as músicas' : 'o hinário'} tentar={() => void fonteAtual.refetch()} />
         ) : filtradas.length === 0 ? (
           <Vazio
-            titulo={soFavoritos && !termo ? 'Nenhum favorito aqui ainda' : 'Nada encontrado'}
-            texto={soFavoritos && !termo ? 'Na música ou hino, toque em Mais → Favoritar.' : 'Tente outra palavra ou um trecho da letra na busca geral.'}
+            Icone={soFavoritos && !termo ? Star : Search}
+            titulo={soFavoritos && !termo ? 'Guarde aqui o que você mais usa' : 'Nada encontrado'}
+            texto={
+              soFavoritos && !termo
+                ? 'Ao abrir uma música ou um hino, toque em Mais e depois em Favoritar.'
+                : 'Tente outra palavra ou procure um trecho da letra na busca geral.'
+            }
           />
         ) : (
           <>

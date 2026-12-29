@@ -4,8 +4,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { carregarHinario, type FonteDeDados } from '../fonte';
 import {
-  AO_VIVO_DESLIGADO,
-  type AoVivo,
   type Culto,
   type Membro,
   type Musica,
@@ -17,13 +15,6 @@ import {
 
 function refDoItem(r: { musica_id: string | null; hinario: string | null; hino_numero: number | null }): Ref {
   return r.musica_id ? `m:${r.musica_id}` : `${r.hinario}:${r.hino_numero}`;
-}
-
-function colunasDaRef(ref: Ref) {
-  const m = /^m:(.+)$/.exec(ref);
-  if (m) return { musica_id: m[1]!, hinario: null, hino_numero: null };
-  const [hinario, numero] = ref.split(':');
-  return { musica_id: null, hinario: hinario!, hino_numero: Number(numero) };
 }
 
 function falhou(error: { message: string } | null) {
@@ -51,24 +42,6 @@ export function criarFonteSupabase(url: string, chavePublica: string): FonteDeDa
       aprovado: m.aprovado,
       secoes: (m.permissoes_secao ?? []).map((p: { secao: Secao }) => p.secao),
     }));
-  }
-
-  function estadoAoVivo(r: Record<string, unknown> | null, nome: string | null): AoVivo {
-    if (!r || !r.ativo) return AO_VIVO_DESLIGADO;
-    return {
-      ativo: true,
-      ref: refDoItem(r as never),
-      setlistId: (r.setlist_id as string) ?? null,
-      eventoId: (r.evento_id as string) ?? null,
-      conduzidoPor: r.conduzido_por ? { id: r.conduzido_por as string, nome: nome ?? 'Líder' } : null,
-      desde: (r.desde as string) ?? null,
-    };
-  }
-
-  async function lerAoVivo(): Promise<AoVivo> {
-    const { data, error } = await sb.from('ao_vivo').select('*, membros(nome)').eq('id', 1).maybeSingle();
-    falhou(error);
-    return estadoAoVivo(data, (data as { membros?: { nome: string } } | null)?.membros?.nome ?? null);
   }
 
   return {
@@ -193,53 +166,6 @@ export function criarFonteSupabase(url: string, chavePublica: string): FonteDeDa
       const { error } = await sb.from('favoritos').insert({ membro_id: id, ref });
       falhou(error);
       return true;
-    },
-
-    aoVivo: lerAoVivo,
-    assinarAoVivo(cb) {
-      const canal = sb
-        .channel('ao-vivo')
-        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ao_vivo' }, () => {
-          void lerAoVivo().then(cb);
-        })
-        .subscribe();
-      return () => void sb.removeChannel(canal);
-    },
-    async conduzir(ref, setlistId, eventoId) {
-      const id = await uid();
-      const atual = await lerAoVivo();
-      const { error } = await sb
-        .from('ao_vivo')
-        .update({
-          ativo: true,
-          ...colunasDaRef(ref),
-          setlist_id: setlistId,
-          evento_id: eventoId,
-          conduzido_por: id,
-          desde: atual.ativo ? atual.desde : new Date().toISOString(),
-        })
-        .eq('id', 1);
-      falhou(error);
-    },
-    async encerrarAoVivo() {
-      const { error } = await sb
-        .from('ao_vivo')
-        .update({ ativo: false, musica_id: null, hinario: null, hino_numero: null, conduzido_por: null, desde: null })
-        .eq('id', 1);
-      falhou(error);
-    },
-    assinarAcompanhando(cb) {
-      const canal = sb.channel('ao-vivo-presenca');
-      canal.on('presence', { event: 'sync' }, () => cb(Object.keys(canal.presenceState()).length)).subscribe();
-      return () => void sb.removeChannel(canal);
-    },
-    anunciarAcompanhando(ativo) {
-      if (!ativo) return () => undefined;
-      const canal = sb.channel('ao-vivo-presenca', { config: { presence: { key: crypto.randomUUID() } } });
-      canal.subscribe((status) => {
-        if (status === 'SUBSCRIBED') void canal.track({ desde: Date.now() });
-      });
-      return () => void sb.removeChannel(canal);
     },
   };
 }

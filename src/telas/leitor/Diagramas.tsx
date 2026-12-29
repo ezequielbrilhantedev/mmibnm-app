@@ -30,7 +30,7 @@ export function DiagramaViolaoSvg({ acorde }: { acorde: string }) {
           width={x(5) - x(d.casas.findIndex((c) => c === d.pestana)) + 10}
           height={10}
           rx={5}
-          fill="var(--chord)"
+          fill="var(--primary)"
         />
       )}
       {d.casas.map((casa, corda) =>
@@ -41,13 +41,15 @@ export function DiagramaViolaoSvg({ acorde }: { acorde: string }) {
         ) : casa === 0 ? (
           <circle key={corda} cx={x(corda)} cy={11} r={3.5} fill="none" stroke="currentColor" strokeOpacity={0.7} />
         ) : (
-          <circle key={corda} cx={x(corda)} cy={y(casa)} r={5} fill="var(--chord)" />
+          <circle key={corda} cx={x(corda)} cy={y(casa)} r={5} fill="var(--primary)" />
         ),
       )}
     </svg>
   );
 }
 
+/** Verde que aparece bem na tecla branca e na preta, nos dois temas. */
+const MARCADA = '#3f9670';
 const BRANCAS = [0, 2, 4, 5, 7, 9, 11];
 const PRETAS = [1, 3, 6, 8, 10];
 
@@ -71,15 +73,15 @@ export function DiagramaPianoSvg({ acorde }: { acorde: string }) {
   return (
     <svg viewBox={`0 0 ${brancas.length * largura} 70`} className="h-[70px] w-[168px]" role="img" aria-label={`Piano: ${acorde} (${d.notas.join(', ')})`}>
       {brancas.map((s) => (
-        <rect key={s} x={xBranca(s)} y={0} width={largura} height={70} fill={marcadas.has(s) ? 'var(--chord)' : '#fff'} stroke="#8C8A84" strokeWidth={0.8} />
+        <rect key={s} x={xBranca(s)} y={0} width={largura} height={70} fill={marcadas.has(s) ? MARCADA : '#fff'} stroke="#8C8A84" strokeWidth={0.8} />
       ))}
       {pretas.map((s) => (
-        <rect key={s} x={xBranca(s - 1) + largura * 0.65} y={0} width={largura * 0.7} height={42} fill={marcadas.has(s) ? 'var(--chord)' : '#1B1F1C'} rx={1.5} />
+        <rect key={s} x={xBranca(s - 1) + largura * 0.65} y={0} width={largura * 0.7} height={42} fill={marcadas.has(s) ? MARCADA : '#1B1F1C'} rx={1.5} />
       ))}
     </svg>
   );
 }
 
 function SemDiagrama() {
-  return <div className="flex h-[110px] w-[98px] items-center justify-center text-center text-[12px] text-apoio">Sem diagrama</div>;
+  return <div className="flex h-[110px] w-[98px] items-center justify-center text-center text-legenda text-texto-2">Sem desenho</div>;
 }
